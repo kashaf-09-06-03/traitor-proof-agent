@@ -1,0 +1,52 @@
+PART 1 - formula check (client book of N accounts, G of them ghosts)
+     N    G  k swept   approx    exact     diff
+   200    1       10    0.049    0.050   +0.001
+   200    1       25    0.118    0.125   +0.007
+   200    1       50    0.222    0.250   +0.028
+   200    1      100    0.394    0.500   +0.106
+   200    2       10    0.096    0.098   +0.002
+   200    2       25    0.222    0.235   +0.013
+   200    2       50    0.395    0.438   +0.043
+   200    2      100    0.634    0.751   +0.117
+   200    4       10    0.183    0.187   +0.004
+   200    4       25    0.397    0.416   +0.020
+   200    4       50    0.636    0.687   +0.051
+   200    4      100    0.867    0.939   +0.072
+   200   10       10    0.401    0.409   +0.007
+   200   10       25    0.723    0.746   +0.023
+   200   10       50    0.923    0.948   +0.025
+   200   10      100    0.994    0.999   +0.005
+  2000   20       10    0.096    0.096   +0.000
+  2000   20       25    0.222    0.223   +0.001
+  2000   20       50    0.395    0.399   +0.004
+  2000   20      100    0.634    0.643   +0.009
+  2000   40       10    0.183    0.183   +0.000
+  2000   40       25    0.397    0.398   +0.002
+  2000   40       50    0.636    0.640   +0.005
+  2000   40      100    0.867    0.874   +0.007
+The approximation always UNDER-states detection (sampling without replacement
+helps the defender), so quoting it in the pitch is conservative.
+
+PART 2 - measured: 200 random worlds per row, full sweep through the CDC executor
+(transition period: signatures not yet enforced, so the sweep can actually move shares)
+ ghosts  book  median acc.  p90 acc.   max  median holdings lost  exact P(caught<=25)  measured
+      1   201          105       182   201                   210                0.124     0.080
+      2   202           60       141   188                   121                0.233     0.220
+      4   204           32        89   162                    63                0.410     0.405
+     10   210           15        41    77                    27                0.727     0.685
+
+Reading it: 'median acc.' = accounts the broker got through before the freeze,
+including the ghost that tripped it. At 2% ghosts (4 in a 204-account book), half
+of all sweeps are frozen within the first 32 accounts (16% of the book),
+but the median sweep still moves 63 holdings before the freeze, which CDC
+must then reverse. Ghosts are a tripwire that limits damage, not prevention;
+prevention is CDS refusing unsigned movements (scenario 3, second half).
+
+LIMITS (honest):
+* Ghosts only catch BROAD misuse (sweeps). A broker who steals from ONE chosen
+  client is not caught by ghosts; that case is stopped by the pipeline's mandate
+  check, or, on the legacy channel, by CDS enforcing signatures.
+* Assumes the broker cannot tell ghosts from real clients. Ghosts need realistic
+  activity (small trades, statements read, the odd phone call) or a careful broker
+  will skip dormant-looking accounts.
+* Assumes the sweep order is unrelated to where ghosts sit (we place them at random).

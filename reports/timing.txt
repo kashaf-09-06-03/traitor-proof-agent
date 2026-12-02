@@ -1,0 +1,14 @@
+machine: Linux-6.18.44-fc-v1098-x86_64-with-glibc2.39 / Python 3.13.18
+
+step                                                  median ms   p95 ms
+Ed25519 sign (canonical JSON + SHA-256 + sign)            0.029
+Ed25519 verify                                            0.090
+one body endorsement (simulate + rules + sign)            0.919    0.979
+full request, bank pledge (CDC + PSX sign)               11.507   14.400
+full request, margin financing (CDC+NCCPL+PSX sign)      12.641   21.051
+
+Requests measured: 300 per row. These are single-process numbers with every body
+in one Python process; a real deployment adds network hops between CDC, NCCPL and
+PSX (each body signs in parallel, so roughly one round-trip, not three).
+Note: per-request time grows with the size of the ledger because each body copies
+its ledger to simulate. A production version would simulate on a delta, not a copy.
