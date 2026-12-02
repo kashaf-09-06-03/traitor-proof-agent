@@ -51,17 +51,17 @@ def test_mcp_submit_and_investor_page_flow(env):
     assert out["status"] == "AWAITING_INVESTOR"
     path = out["investor_link"].split("://", 1)[1].split("/", 1)[1]
     page = c.get("/" + path)
-    assert "Your approval is needed" in page.text and "Approve" in page.text
+    assert "Someone wants to use your shares" in page.text and "Approve anyway" in page.text
     tok = re.search(r"t=([0-9a-f]+)", out["investor_link"]).group(1)
     done = c.post(f"/investor/{out['intake_id']}", data={"t": tok, "answer": "decline"}, follow_redirects=True)
-    assert "DECLINED_BY_INVESTOR" in done.text
+    assert "the investor said no" in done.text
     assert c.post(f"/investor/{out['intake_id']}", data={"t": "bad", "answer": "approve"}).text.count("invalid") == 1
 
 
 def test_pages_render_and_escape_attacker_text(env):
     c, svc, _ = env
     svc.submit("<script>alert(1)</script> nothing readable here")
-    for p in ("/", "/status", "/oversight", "/redteam", "/audit", "/?sample=honest_pledge"):
+    for p in ("/", "/status", "/oversight", "/redteam", "/audit"):
         r = c.get(p)
         assert r.status_code == 200 and "<script>alert(1)" not in r.text, p
     assert "&lt;script&gt;" in c.get("/oversight").text           # shown, but escaped
@@ -83,3 +83,20 @@ def test_all_tools_listed(env):
     assert {"submit_request", "pending_investor_approvals", "red_team_ai", "ai_status",
             "run_conformance_sweep", "list_alarms"} <= names
     assert "run_demo_scenario" not in names
+
+
+def test_guided_tour(env):
+    c, svc, _ = env
+    for k in ("honest_pledge", "unauthorised_pledge", "injected_pledge", "drill"):
+        r = c.post("/run", data={"scenario": k})
+        assert r.status_code == 200 and "Back to all scenarios" in r.text, k
+    r = c.post("/run", data={"scenario": "unauthorised_pledge"})
+    assert "Now you are the investor" in r.text
+    link = re.search(r'href="(/investor/[^"]+)"', r.text).group(1).replace("&amp;", "&")
+    pg = c.get(link)
+    tok = re.search(r'name="t" value="([0-9a-f]+)"', pg.text).group(1)
+    iid = link.split("/")[2].split("?")[0]
+    done = c.post(f"/investor/{iid}", data={"t": tok, "answer": "approve"}, follow_redirects=True)
+    assert "Why it was still blocked" in done.text
+    r = c.post("/run", data={"scenario": "custom", "document": "<b>hi</b> SA-10002"})
+    assert "<b>hi</b>" not in r.text

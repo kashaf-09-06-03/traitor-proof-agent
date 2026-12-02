@@ -44,6 +44,7 @@ from starlette.requests import Request  # noqa: E402
 from starlette.responses import HTMLResponse, JSONResponse, RedirectResponse  # noqa: E402
 from starlette.routing import Route  # noqa: E402
 
+from server import tour  # noqa: E402
 from tpa.ai import AIReader  # noqa: E402
 from tpa.service import BODIES, AccessDenied, Service  # noqa: E402
 from tpa.world import PARTY_NAMES, SYMBOL_NAMES  # noqa: E402
@@ -320,6 +321,35 @@ def try_page(request: Request, doc: str = "", result: dict | None = None, note: 
     return HTMLResponse(body)
 
 
+async def home_get(request: Request):
+    return HTMLResponse(tour.home())
+
+
+async def run_post(request: Request):
+    form = await request.form()
+    kind = str(form.get("scenario", ""))
+    s = service()
+    if kind == "drill":
+        if time.time() - _last_drill[0] < 120 and s.redteam_runs:
+            return HTMLResponse(tour.drill(s.redteam_runs[-1]))
+        _last_drill[0] = time.time()
+
+        def go():
+            with s.lock:
+                return s.red_team()
+        return HTMLResponse(tour.drill(await _run(go)))
+    if kind == "custom":
+        doc = str(form.get("document", ""))[:8000]
+        if not doc.strip():
+            return RedirectResponse("/", status_code=303)
+    elif kind in tour.SCENARIOS:
+        doc = (await _run(lambda: s.sample_document(kind)))["document"]
+    else:
+        return RedirectResponse("/", status_code=303)
+    out = await _run(s.submit, doc, "web")
+    return HTMLResponse(tour.result(kind, doc, out))
+
+
 async def try_get(request: Request):
     kind = request.query_params.get("sample", "")
     doc = ""
@@ -370,9 +400,9 @@ def investor_get(request: Request):
     except AccessDenied as ex:
         return page("Investor", f'<div class="card">{e(ex)}</div>')
     d = v["decision"]
-    if not v["pending"]:
-        return page("Investor", f'<div class="card"><h2>This request is closed</h2>{tag(d["status"])}<p>{e(d.get("summary"))}</p></div>',
-                    request.query_params.get("msg", ""))
+    return HTMLResponse(tour.investor(d, v["pending"], v["seconds_left"], tok, iid))
+    if not v["pending"]:  # pragma: no cover (old layout kept below for reference)
+        return page("Investor", "")
     reasons = "".join(f"<li>{e(r)}</li>" for r in d["reasons"])
     body = f"""<div class="card"><h2>Your approval is needed</h2>
 <p><b>{e(d['summary'])}</b></p><p>This is outside what you pre-authorised in your signed mandate:</p><ul>{reasons}</ul>
@@ -390,8 +420,7 @@ async def investor_post(request: Request):
         out = await _run(service().investor_decide, iid, tok, form.get("answer") == "approve")
     except AccessDenied as ex:
         return page("Investor", f'<div class="card">{e(ex)}</div>')
-    msg = f"Recorded. Result: {out['status']}" + (f" ({'; '.join(out['reasons'])})" if out.get("reasons") else "")
-    return RedirectResponse(f"/investor/{quote(iid)}?{urlencode({'t': tok, 'msg': msg})}", status_code=303)
+    return RedirectResponse(f"/investor/{quote(iid)}?{urlencode({'t': tok})}", status_code=303)
 
 
 def body_select(options) -> str:
@@ -532,7 +561,7 @@ def health(request: Request):
 
 
 web = Starlette(routes=[
-    Route("/", try_get, methods=["GET"]), Route("/", try_post, methods=["POST"]),
+    Route("/", home_get, methods=["GET"]), Route("/run", run_post, methods=["POST"]),
     Route("/status", dashboard), Route("/health", health),
     Route("/investor/{intake_id}", investor_get, methods=["GET"]),
     Route("/investor/{intake_id}", investor_post, methods=["POST"]),
