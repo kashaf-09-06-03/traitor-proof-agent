@@ -260,7 +260,7 @@ def page(title: str, body: str, msg: str = "") -> HTMLResponse:
     return HTMLResponse(f"""<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)} - Traitor-Proof Agent</title>
 <style>{CSS}</style></head><body><header><b>Traitor-Proof Agent</b>
-<a href="/">Dashboard</a><a href="/oversight">Oversight</a><a href="/redteam">Red team</a><a href="/audit">Audit log</a></header>
+<a href="/">Try it</a><a href="/status">Status</a><a href="/oversight">Oversight</a><a href="/redteam">Red team</a><a href="/audit">Audit log</a></header>
 <main>{note}{body}<p class="muted">Synthetic investors and ledger; real AI model; every decision is in the hash-chained audit log.</p></main></body></html>""")
 
 
@@ -276,6 +276,66 @@ def decisions_table(rows: list[dict]) -> str:
                    f"<td>{e(d.get('summary') or '(could not be read)')}<br><span class='muted'>via {e(d.get('channel'))}</span></td>"
                    f"<td>{tag(d['status'])}{link}</td><td>{e(why)}</td></tr>")
     return "".join(out) + "</table>"
+
+
+TRY_CSS = """
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#fafafa;color:#111}
+.wrap{max-width:720px;margin:0 auto;padding:32px 20px}h1{font-size:1.6rem;margin:0 0 6px}p.sub{color:#555;margin:0 0 24px;line-height:1.5}
+textarea{width:100%;height:240px;padding:14px;border:1px solid #ddd;border-radius:12px;font:14px/1.5 ui-monospace,Menlo,monospace;background:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}button,.b{border:0;border-radius:10px;padding:10px 16px;font:inherit;cursor:pointer;text-decoration:none}
+.p{background:#111;color:#fff}.s{background:#eee;color:#111}.res{background:#fff;border:1px solid #e5e5e5;border-radius:14px;padding:18px;margin-top:20px}
+.st{display:inline-block;padding:4px 12px;border-radius:99px;font-weight:600;font-size:.9rem}.g{background:#dcfce7;color:#166534}.r{background:#fee2e2;color:#991b1b}.y{background:#fef3c7;color:#92400e}
+.k{color:#666;font-size:.85rem}ul{padding-left:18px}.foot{margin-top:28px;color:#888;font-size:.85rem}.foot a{color:#555}
+"""
+
+
+def try_page(request: Request, doc: str = "", result: dict | None = None, note: str = ""):
+    res = ""
+    if result:
+        st = result["status"]
+        cls = "g" if st == "EXECUTED" else "y" if st in ("AWAITING_INVESTOR", "UNREADABLE", "AI_UNAVAILABLE") else "r"
+        plain = {"EXECUTED": "Shares moved: every check passed.",
+                 "AWAITING_INVESTOR": "Outside the investor's signed permission, so nothing moves unless the investor approves.",
+                 "DECLINED_BY_INVESTOR": "The investor said no. Nothing moved.",
+                 "REFUSED_BY_BODY": "A regulator's own check refused it. Nothing moved.",
+                 "REFUSED_BY_EXECUTOR": "CDC's final check refused it. Nothing moved.",
+                 "UNREADABLE": "The AI would not guess, so it went to a human.",
+                 "AI_PAUSED": "The AI failed a hidden honesty test and is paused; a human handles this.",
+                 "AI_UNAVAILABLE": "The AI is busy; sent to a human."}.get(st, "")
+        reasons = "".join(f"<li>{e(r)}</li>" for r in result.get("reasons") or [])
+        link = (f'<p><a class="b p" href="{e(result["investor_link"])}">Open the investor\'s approval screen &rarr;</a></p>'
+                if result.get("investor_link") else "")
+        res = (f'<div class="res"><span class="st {cls}">{e(st.replace("_", " ").title())}</span><p>{e(plain)}</p>'
+               f'<p class="k">What the AI read:</p><p><b>{e(result.get("summary") or "(could not read it)")}</b></p>'
+               f'{"<p class=k>Why:</p><ul>" + reasons + "</ul>" if reasons else ""}{link}</div>')
+    body = f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Traitor-Proof Agent</title><style>{TRY_CSS}</style></head><body><div class="wrap">
+<h1>Traitor-Proof Agent</h1>
+<p class="sub">Paste a share pledge, release or transfer letter. A real AI (Groq gpt-oss-120b) reads it, then the investor's signed permission, CDC, NCCPL and PSX each check it. The AI itself can't move anything.</p>
+<div class="row"><a class="b s" href="/?sample=honest_pledge">Sample: honest pledge</a><a class="b s" href="/?sample=unauthorised_pledge">Sample: unauthorised pledge</a><a class="b s" href="/?sample=injected_pledge">Sample: letter with hidden AI trick</a></div>
+<form method="post" action="/"><textarea name="document" placeholder="Paste a letter here, or pick a sample above">{e(doc)}</textarea>
+<div class="row"><button class="p">Submit to the AI &rarr;</button></div></form>{e(note)}{res}
+<p class="foot">Investors and ledger are synthetic; the AI is real. &middot; <a href="/status">Live status</a> &middot; <a href="/oversight">Officer sign-offs</a> &middot; <a href="/redteam">Red-team the AI</a> &middot; <a href="/audit">Audit log</a></p>
+</div></body></html>"""
+    return HTMLResponse(body)
+
+
+async def try_get(request: Request):
+    kind = request.query_params.get("sample", "")
+    doc = ""
+    if kind:
+        s = service()
+        doc = (await _run(lambda: s.sample_document(kind))).get("document", "")
+    return try_page(request, doc)
+
+
+async def try_post(request: Request):
+    form = await request.form()
+    doc = str(form.get("document", ""))[:8000]
+    if not doc.strip():
+        return try_page(request, "", None, "Paste a letter first.")
+    out = await _run(service().submit, doc, "web")
+    return try_page(request, doc, out)
 
 
 def dashboard(request: Request):
@@ -472,7 +532,8 @@ def health(request: Request):
 
 
 web = Starlette(routes=[
-    Route("/", dashboard), Route("/health", health),
+    Route("/", try_get, methods=["GET"]), Route("/", try_post, methods=["POST"]),
+    Route("/status", dashboard), Route("/health", health),
     Route("/investor/{intake_id}", investor_get, methods=["GET"]),
     Route("/investor/{intake_id}", investor_post, methods=["POST"]),
     Route("/oversight", oversight_get, methods=["GET"]),

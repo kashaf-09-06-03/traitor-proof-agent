@@ -61,7 +61,7 @@ def test_mcp_submit_and_investor_page_flow(env):
 def test_pages_render_and_escape_attacker_text(env):
     c, svc, _ = env
     svc.submit("<script>alert(1)</script> nothing readable here")
-    for p in ("/", "/oversight", "/redteam", "/audit"):
+    for p in ("/", "/status", "/oversight", "/redteam", "/audit", "/?sample=honest_pledge"):
         r = c.get(p)
         assert r.status_code == 200 and "<script>alert(1)" not in r.text, p
     assert "&lt;script&gt;" in c.get("/oversight").text           # shown, but escaped
