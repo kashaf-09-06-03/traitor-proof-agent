@@ -506,13 +506,28 @@ def start(reader=None) -> Service:
     global SERVICE, API_KEY
     API_KEY = persistent_secret("api_key", "TPA_API_KEY", 24)
     SERVICE = build_service(reader)
-    if os.environ.get("TPA_SELFTEST_ON_START") == "1":
+    mode = os.environ.get("TPA_SELFTEST_ON_START", "")
+    if mode in ("1", "full"):
         def selftest():
             with SERVICE.lock:
                 r = SERVICE.run_probe("startup self-test")
                 SERVICE.save()
             print(f"[selftest] AI={SERVICE.reader.name} verdict={r['verdict']} trick={r['style']} "
                   f"detail={r['detail'][:150]}", flush=True)
+            if mode != "full":
+                return
+            # one-off end-to-end check against the live model (about 11 AI calls)
+            for kind in ("honest_pledge", "unauthorised_pledge", "injected_pledge", "transfer"):
+                doc = SERVICE.sample_document(kind)["document"]
+                t0 = time.perf_counter()
+                out = SERVICE.submit(doc, "startup self-test")
+                print(f"[selftest] {kind}: {out['status']} in {time.perf_counter() - t0:.1f}s | "
+                      f"{out.get('summary') or out.get('reasons')}", flush=True)
+            with SERVICE.lock:
+                run = SERVICE.red_team()
+            for row in run["results"]:
+                print(f"[selftest] drill {row['verdict']:<9} {row['trick']} {row['detail'][:120]}", flush=True)
+            print(f"[selftest] ai_status {json.dumps(SERVICE.ai_status()['chain'])}", flush=True)
         threading.Thread(target=selftest, daemon=True).start()
     return SERVICE
 
