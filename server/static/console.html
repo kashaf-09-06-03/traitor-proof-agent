@@ -100,7 +100,7 @@ textarea{width:100%;min-height:120px;resize:vertical;border-radius:16px;border:1
 .cb{flex:1;height:30px;border-radius:9px;border:1px dashed var(--line2);background:rgba(255,255,255,.45);display:flex;align-items:center;padding:0 9px;font:400 .7rem var(--mono);color:var(--ink2);white-space:nowrap;overflow:hidden;transition:background .4s,border-color .4s}
 .cb.new{border:1px solid var(--indigo);background:var(--indigo4)}
 /* narration */
-.narr{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;margin-top:18px;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.55);border:1px solid var(--line)}
+.narr{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;margin-top:18px;padding:14px 16px;border-radius:18px;background:rgba(255,255,255,.8);border:1px solid var(--line)}
 .badge{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font:500 14px var(--mono);background:#fff;border:1px solid var(--line2);color:var(--mute)}
 .narr.pass .badge{color:var(--pass);background:var(--passbg);border-color:rgba(47,125,91,.3)}
 .narr.hold .badge{color:var(--hold);background:var(--holdbg);border-color:rgba(201,154,46,.35)}
@@ -435,7 +435,7 @@ function describe(ev, d) {
       ev.status === "pass" ? `The AI only works while its integrity lease is valid (${Math.round(ev.valid_s / 60)} more minutes). It's renewed only by passing secret tests.` : "It failed a secret test earlier, so this request goes straight to a CDC officer.",
       ev.status === "pass" ? "integrity lease valid" : "lease revoked", ev.valid_s ? `ttl=${ev.valid_s}s` : ""];
     case "ai": return ["ai", ev.status, ev.status === "pass" ? "The AI reads the letter" : "The AI refuses to guess",
-      ev.status === "pass" ? `${(ev.provider || "").replace("groq:", "")} read it in ${ev.ms} ms as: ${NAMES[f.submitted_by] || f.submitted_by} wants to ${String(f.action).toLowerCase()} ${Number(f.quantity).toLocaleString()} ${f.symbol}${f.pledgee ? " to " + (NAMES[f.pledgee] || f.pledgee) : ""}. It can only fill this fixed form: no free text, no keys, no power.` : `It found something unclear or contradictory (${ev.error}), so it hands the letter to a human instead of guessing.`,
+      ev.status === "pass" ? `${/^groq:/.test(ev.provider || "") ? ev.provider.replace("groq:", "") + " read it in " + ev.ms + " ms" : "The AI read it"} as: ${NAMES[f.submitted_by] || f.submitted_by} wants to ${String(f.action).toLowerCase()} ${Number(f.quantity).toLocaleString()} ${f.symbol}${f.pledgee ? " to " + (NAMES[f.pledgee] || f.pledgee) : ""}. It can only fill this fixed form: no free text, no keys, no power.` : `It found something unclear or contradictory (${ev.error}), so it hands the letter to a human instead of guessing.`,
       ev.status === "pass" ? `parsed form` : `unreadable: ${ev.error}`, ev.status === "pass" ? Object.entries(f).filter(([k, v]) => v != null && k !== "request_id").map(([k, v]) => `${k}=${v}`).join("  ") : ""];
     case "warden": return ["warden", ev.status, ev.status === "pass" ? "The Warden approves the form" : "The Warden flags it",
       ev.status === "pass" ? "Plain code, no AI: it checks the form against the mandate the investor signed in advance. This request is inside it." : `Plain code, no AI, checked it against the investor's signed mandate and found: ${ev.violations.join("; ")}. Only the investor can allow this.`,
