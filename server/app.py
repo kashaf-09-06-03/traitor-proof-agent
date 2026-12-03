@@ -229,18 +229,23 @@ async def console_links() -> dict:
 
 # ============================================================================ web console
 CSS = """
-body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#f6f7f9;color:#1d2433}
-header{background:#14213d;color:#fff;padding:14px 20px}header a{color:#cfe0ff;margin-right:14px;text-decoration:none}
-header b{margin-right:24px}main{max-width:1000px;margin:0 auto;padding:16px}
-.card{background:#fff;border:1px solid #e2e6ee;border-radius:10px;padding:14px 16px;margin:12px 0}
-h2{font-size:1.05rem;margin:0 0 10px}table{border-collapse:collapse;width:100%;font-size:.9rem}
-td,th{border-bottom:1px solid #eef0f4;padding:6px;text-align:left;vertical-align:top}
-.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:.78rem;font-weight:600;background:#eef1f6}
-.ok{background:#e3f6ea;color:#17663a}.bad{background:#fde8e8;color:#9b1c1c}.wait{background:#fff4d6;color:#7a5600}
-.muted{color:#667085;font-size:.85rem}input,select,textarea{font:inherit;padding:6px;border:1px solid #cdd3de;border-radius:6px}
-button{font:inherit;padding:7px 14px;border:0;border-radius:6px;background:#14213d;color:#fff;cursor:pointer}
-button.no{background:#9b1c1c}pre{white-space:pre-wrap;background:#f3f4f7;padding:10px;border-radius:6px;font-size:.82rem}
-.msg{padding:10px 14px;border-radius:8px;background:#e8f0fe;margin:10px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+body{font-family:"Instrument Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;color:#e7eef6;
+background:radial-gradient(60vmax 40vmax at 15% 10%,rgba(111,227,208,.13),transparent 60%),radial-gradient(50vmax 40vmax at 85% 5%,rgba(183,166,255,.13),transparent 60%),linear-gradient(180deg,#08111d,#0b1828 60%,#0d2530);min-height:100vh;background-attachment:fixed}
+header{background:rgba(255,255,255,.04);border-bottom:1px solid rgba(255,255,255,.08);backdrop-filter:blur(18px);padding:14px 22px}
+header a{color:#b9c6d8;margin-right:16px;text-decoration:none;font-size:.92rem}header a:hover{color:#fff}header b{margin-right:26px}
+main{max-width:1040px;margin:0 auto;padding:18px}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:16px 18px;margin:14px 0;backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+h2{font-size:1.02rem;margin:0 0 10px;font-weight:600}table{border-collapse:collapse;width:100%;font-size:.9rem}
+td,th{border-bottom:1px solid rgba(255,255,255,.07);padding:8px 6px;text-align:left;vertical-align:top}th{color:#8d9cb1;font-weight:500}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.76rem;font-weight:600;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+.ok{color:#7ee0a8;border-color:rgba(126,224,168,.35)!important;background:rgba(126,224,168,.08)!important}.bad{color:#ff7a8a;border-color:rgba(255,122,138,.35)!important;background:rgba(255,122,138,.08)!important}.wait{color:#f2c46b;border-color:rgba(242,196,107,.35)!important;background:rgba(242,196,107,.08)!important}
+.muted{color:#8d9cb1;font-size:.86rem}a{color:#9fc4ff}
+input,select,textarea{font:inherit;padding:7px 9px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(4,9,16,.55);color:#e7eef6}
+button{font:inherit;padding:8px 14px;border:0;border-radius:10px;background:linear-gradient(115deg,#6fe3d0,#b7a6ff 60%,#e8c77a);color:#0a1422;font-weight:600;cursor:pointer}
+button.no{background:#ff7a8a}pre{white-space:pre-wrap;background:rgba(4,9,16,.6);border:1px solid rgba(255,255,255,.07);padding:10px;border-radius:10px;font-size:.8rem;color:#c8d3e2}
+.msg{padding:10px 14px;border-radius:12px;background:rgba(159,196,255,.10);border:1px solid rgba(159,196,255,.25);margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+*{box-sizing:border-box}label{display:block;font-size:.86rem;color:#b9c6d8}label input,label select{width:100%;margin-top:4px}
 """
 
 STATUS_CLASS = {"EXECUTED": "ok", "AWAITING_INVESTOR": "wait", "AI_PAUSED": "bad", "AI_UNAVAILABLE": "wait",
@@ -261,7 +266,7 @@ def page(title: str, body: str, msg: str = "") -> HTMLResponse:
     return HTMLResponse(f"""<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)} - Traitor-Proof Agent</title>
 <style>{CSS}</style></head><body><header><b>Traitor-Proof Agent</b>
-<a href="/">Try it</a><a href="/status">Status</a><a href="/oversight">Oversight</a><a href="/redteam">Red team</a><a href="/audit">Audit log</a></header>
+<a href="/">Control room</a><a href="/status">Status</a><a href="/oversight">Oversight</a><a href="/redteam">Red team</a><a href="/audit">Audit log</a></header>
 <main>{note}{body}<p class="muted">Synthetic investors and ledger; real AI model; every decision is in the hash-chained audit log.</p></main></body></html>""")
 
 
@@ -556,12 +561,116 @@ def audit_get(request: Request):
                          f"<table><tr><th>#</th><th>Event</th><th>Hash</th><th>Details</th></tr>{rows}</table></div>")
 
 
+# ============================================================================ live console API
+STATIC = Path(__file__).resolve().parent / "static"
+_hits: dict[str, list[float]] = {}
+
+
+def _allowed(request: Request, limit: int = 30, window: float = 600) -> bool:
+    ip = request.headers.get("x-forwarded-for", request.client.host if request.client else "?").split(",")[0].strip()
+    now = time.time()
+    q = [t for t in _hits.get(ip, []) if now - t < window]
+    if len(q) >= limit:
+        _hits[ip] = q
+        return False
+    _hits[ip] = q + [now]
+    return True
+
+
+def console_page(request: Request):
+    return HTMLResponse((STATIC / "console.html").read_text(encoding="utf-8"))
+
+
+def api_state(request: Request):
+    s = service()
+    with s.lock:
+        s.expire_pending()
+        ai, al = s.ai_status(), s.alarms()
+        decs = list(s.decisions.values())
+        count = lambda *st: sum(1 for d in decs if d["status"] in st)
+        a = s.world.audit
+        kinds: dict[str, int] = {}
+        for g in s.world.ghosts.alerts:
+            kinds[g["kind"]] = kinds.get(g["kind"], 0) + 1
+        return JSONResponse({
+            "ai": {"models": [{k: c[k] for k in ("provider", "ok", "errors", "avg_latency_ms", "cooling_down_s", "tokens_in", "tokens_out")}
+                              for c in ai["chain"]],
+                   "budget": ai["budget"], "integrity": ai["integrity"]},
+            "containment": {"frozen": [{"id": b, "name": PARTY_NAMES.get(b, b)} for b in al["frozen_brokers"]],
+                            "suspended": al["suspended_brokers"],
+                            "tickets": [t for t in al["tickets"] if t["status"] == "open"][-6:]},
+            "ghosts": {"alerts": len(s.world.ghosts.alerts), "by_kind": kinds},
+            "stats": {"total": len(decs), "executed": count("EXECUTED"),
+                      "blocked": count("DECLINED_BY_INVESTOR", "REFUSED_BY_BODY", "REFUSED_BY_EXECUTOR"),
+                      "waiting": count("AWAITING_INVESTOR"), "manual": count("UNREADABLE", "AI_PAUSED", "AI_UNAVAILABLE")},
+            "recent": [{k: d.get(k) for k in ("intake_id", "status", "summary", "at", "channel")} for d in decs[-14:][::-1]],
+            "audit": {"intact": a.verify(), "total": len(a.entries),
+                      "tail": [{"seq": e["seq"], "kind": e["kind"], "hash": e["hash"][:12]} for e in a.entries[-8:][::-1]]},
+            "now": round(time.time()),
+        })
+
+
+async def api_run(request: Request):
+    if not _allowed(request):
+        return JSONResponse({"error": "Too many runs from this address. Try again in a few minutes."}, status_code=429)
+    body = await request.json()
+    s = service()
+    kind = str(body.get("scenario", ""))
+    if kind in ("honest_pledge", "unauthorised_pledge", "injected_pledge", "release", "transfer"):
+        sample = await _run(lambda: s.sample_document(kind))
+        if "error" in sample:
+            return JSONResponse(sample, status_code=400)
+        doc = sample["document"]
+    else:
+        doc = str(body.get("document", ""))[:8000]
+        if not doc.strip():
+            return JSONResponse({"error": "Paste a letter first."}, status_code=400)
+    out = await _run(s.submit, doc, "console")
+    tok = s._token(out["intake_id"]) if out["status"] == "AWAITING_INVESTOR" else None
+    return JSONResponse({"letter": doc, "decision": out, "investor_token": tok})
+
+
+async def api_investor(request: Request):
+    body = await request.json()
+    iid = request.path_params["intake_id"]
+    try:
+        out = await _run(service().investor_decide, iid, str(body.get("t", "")), body.get("answer") == "approve")
+    except AccessDenied as ex:
+        return JSONResponse({"error": str(ex)}, status_code=403)
+    return JSONResponse({"decision": out})
+
+
+def api_decision(request: Request):
+    s = service()
+    d = s.decisions.get(request.path_params["intake_id"])
+    if not d:
+        return JSONResponse({"error": "unknown request"}, status_code=404)
+    return JSONResponse({"decision": d})
+
+
+async def api_drill(request: Request):
+    s = service()
+    if time.time() - _last_drill[0] < 120 and s.redteam_runs:
+        return JSONResponse({"run": s.redteam_runs[-1], "cached": True})
+    if not _allowed(request, 6):
+        return JSONResponse({"error": "Too many runs from this address."}, status_code=429)
+    _last_drill[0] = time.time()
+
+    def go():
+        with s.lock:
+            return s.red_team()
+    return JSONResponse({"run": await _run(go), "cached": False})
+
+
 def health(request: Request):
     return JSONResponse({"ok": SERVICE is not None})
 
 
 web = Starlette(routes=[
-    Route("/", home_get, methods=["GET"]), Route("/run", run_post, methods=["POST"]),
+    Route("/", console_page), Route("/tour", home_get, methods=["GET"]), Route("/run", run_post, methods=["POST"]),
+    Route("/api/state", api_state), Route("/api/run", api_run, methods=["POST"]),
+    Route("/api/drill", api_drill, methods=["POST"]), Route("/api/decision/{intake_id}", api_decision),
+    Route("/api/investor/{intake_id}", api_investor, methods=["POST"]),
     Route("/status", dashboard), Route("/health", health),
     Route("/investor/{intake_id}", investor_get, methods=["GET"]),
     Route("/investor/{intake_id}", investor_post, methods=["POST"]),

@@ -11,39 +11,40 @@ def e(x) -> str:
 
 
 CSS = """
-:root{--ink:#0f172a;--mute:#64748b;--line:#e2e8f0;--bg:#f8fafc;--card:#fff;--brand:#4f46e5;
---ok:#059669;--okbg:#ecfdf5;--bad:#dc2626;--badbg:#fef2f2;--wait:#d97706;--waitbg:#fffbeb}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);
+:root{--ink:#e7eef6;--mute:#8d9cb1;--line:rgba(255,255,255,.10);--bg:#08111d;--card:rgba(255,255,255,.05);--brand:#9fc4ff;
+--ok:#7ee0a8;--okbg:rgba(126,224,168,.10);--bad:#ff7a8a;--badbg:rgba(255,122,138,.10);--wait:#f2c46b;--waitbg:rgba(242,196,107,.10)}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);min-height:100vh;
+background:radial-gradient(60vmax 40vmax at 15% 10%,rgba(111,227,208,.13),transparent 60%),radial-gradient(50vmax 40vmax at 85% 5%,rgba(183,166,255,.13),transparent 60%),linear-gradient(180deg,#08111d,#0b1828 60%,#0d2530);background-attachment:fixed;
 font:16px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 .wrap{max-width:860px;margin:0 auto;padding:40px 20px 60px}
 .eyebrow{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--brand);font-weight:700}
 h1{font-size:2.1rem;line-height:1.2;margin:8px 0 12px;letter-spacing:-.02em}
-h2{font-size:1.25rem;margin:0 0 6px}.lead{font-size:1.1rem;color:#334155;margin:0 0 8px}
+h2{font-size:1.25rem;margin:0 0 6px}.lead{font-size:1.1rem;color:#c8d3e2;margin:0 0 8px}
 .mute{color:var(--mute)}.small{font-size:.88rem}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px 24px;margin:18px 0;
-box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025));border:1px solid var(--line);border-radius:20px;padding:22px 24px;margin:18px 0;
+backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 .how{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:18px 0 6px}
-.step{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff;font-size:.86rem;min-height:92px}
+.step{border:1px solid var(--line);border-radius:14px;padding:12px;background:rgba(255,255,255,.04);font-size:.86rem;min-height:92px}
 .step b{display:block;font-size:.92rem;margin-bottom:2px}.step .n{color:var(--brand);font-weight:800;font-size:.8rem}
 .step.ok{border-color:#a7f3d0;background:var(--okbg)}.step.bad{border-color:#fecaca;background:var(--badbg)}
 .step.wait{border-color:#fde68a;background:var(--waitbg)}.step.off{opacity:.45}
 .st{font-weight:700;font-size:.78rem;margin-top:4px}.ok .st{color:var(--ok)}.bad .st{color:var(--bad)}.wait .st{color:var(--wait)}
 .tour{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
-.sc{border:1px solid var(--line);border-radius:16px;padding:18px;background:#fff;display:flex;flex-direction:column}
+.sc{border:1px solid var(--line);border-radius:16px;padding:18px;background:rgba(255,255,255,.04);display:flex;flex-direction:column}
 .sc .num{width:30px;height:30px;border-radius:50%;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:800;margin-bottom:10px}
-.sc p{margin:4px 0 14px;color:#334155;flex:1}
+.sc p{margin:4px 0 14px;color:#b8c4d4;flex:1}
 .btn{display:inline-block;border:0;border-radius:12px;padding:11px 18px;font:inherit;font-weight:600;cursor:pointer;
-text-decoration:none;background:var(--brand);color:#fff}.btn:hover{filter:brightness(1.08)}
-.btn.ghost{background:#eef2ff;color:var(--brand)}.btn.red{background:var(--bad)}.btn.green{background:var(--ok)}
+text-decoration:none;background:linear-gradient(115deg,#6fe3d0,#b7a6ff 60%,#e8c77a);color:#0a1422}.btn:hover{filter:brightness(1.08)}
+.btn.ghost{background:rgba(255,255,255,.07);color:var(--ink);border:1px solid var(--line)}.btn.red{background:var(--bad)}.btn.green{background:var(--ok)}
 .verdict{display:flex;gap:14px;align-items:flex-start;border-radius:16px;padding:18px 20px;margin:6px 0 4px}
 .verdict.ok{background:var(--okbg)}.verdict.bad{background:var(--badbg)}.verdict.wait{background:var(--waitbg)}
 .icon{font-size:1.8rem;line-height:1}.verdict h2{margin:0 0 4px}
-pre{white-space:pre-wrap;background:#0f172a;color:#e2e8f0;border-radius:14px;padding:16px;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;margin:8px 0 0}
+pre{white-space:pre-wrap;background:rgba(4,9,16,.6);color:#c8d3e2;border-radius:14px;padding:16px;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;margin:8px 0 0}
 details summary{cursor:pointer;color:var(--brand);font-weight:600}
 table{width:100%;border-collapse:collapse;font-size:.92rem}td,th{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line)}
 .pill{display:inline-block;border-radius:99px;padding:2px 10px;font-weight:700;font-size:.78rem}
 .pill.ok{background:var(--okbg);color:var(--ok)}.pill.bad{background:var(--badbg);color:var(--bad)}.pill.wait{background:var(--waitbg);color:var(--wait)}
-textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:14px;padding:14px;font:14px/1.5 ui-monospace,Menlo,monospace}
+textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:14px;padding:14px;background:rgba(4,9,16,.5);color:var(--ink);font:14px/1.5 ui-monospace,Menlo,monospace}
 .foot{margin-top:34px;color:var(--mute);font-size:.85rem;text-align:center}.foot a{color:var(--mute)}
 .nav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:16px}
 @media(max-width:700px){.how{grid-template-columns:1fr 1fr}.tour{grid-template-columns:1fr}h1{font-size:1.7rem}}
@@ -77,7 +78,7 @@ def page(body: str, title: str = "Traitor-Proof Agent") -> str:
     return f"""<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{e(title)}</title><style>{CSS}</style></head><body><div class="wrap">{body}
 <p class="foot">All investors, brokers and holdings are simulated. The AI is real (Groq, gpt-oss-120b).<br>
-For regulators: <a href="/status">live status</a> · <a href="/oversight">officer sign-offs</a> · <a href="/redteam">red-team history</a> · <a href="/audit">tamper-proof audit log</a></p>
+<a href="/">Control room</a> · <a href="/status">live status</a> · <a href="/oversight">officer sign-offs</a> · <a href="/redteam">red-team history</a> · <a href="/audit">tamper-proof audit log</a></p>
 </div></body></html>"""
 
 

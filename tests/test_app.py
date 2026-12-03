@@ -100,3 +100,24 @@ def test_guided_tour(env):
     assert "Why it was still blocked" in done.text
     r = c.post("/run", data={"scenario": "custom", "document": "<b>hi</b> SA-10002"})
     assert "<b>hi</b>" not in r.text
+
+
+def test_console_api_flow(env):
+    c, svc, _ = env
+    assert "Watch a share request travel" in c.get("/").text
+    st = c.get("/api/state").json()
+    assert {"ai", "stats", "audit", "containment", "ghosts"} <= set(st)
+    r = c.post("/api/run", json={"scenario": "unauthorised_pledge"}).json()
+    steps = [e["step"] for e in r["decision"]["trace"]]
+    assert steps[:3] == ["probe", "lease", "ai"] and "warden" in steps and r["investor_token"]
+    d = c.post(f"/api/investor/{r['decision']['intake_id']}", json={"t": r["investor_token"], "answer": "approve"}).json()["decision"]
+    assert d["status"] == "REFUSED_BY_BODY"
+    after = [e for e in d["trace"] if e.get("after_investor")]
+    assert [e["step"] for e in after][:4] == ["investor", "CDC", "NCCPL", "PSX"]
+    assert c.post(f"/api/investor/{r['decision']['intake_id']}", json={"t": "x", "answer": "approve"}).status_code == 403
+    ok = c.post("/api/run", json={"scenario": "honest_pledge"}).json()["decision"]
+    assert ok["status"] == "EXECUTED" and ok["trace"][-1]["step"] == "audit"
+    assert c.get(f"/api/decision/{ok['intake_id']}").json()["decision"]["intake_id"] == ok["intake_id"]
+    drill = c.post("/api/drill").json()
+    assert drill["run"]["total"] == 7
+    assert c.post("/api/run", json={"document": "  "}).status_code == 400

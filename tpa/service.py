@@ -165,16 +165,39 @@ class Service:
         self.save()
         return run
 
+    # ------------------------------------------------------------------ live trace
+    def _tracer(self):
+        t0 = time.perf_counter()
+        events: list[dict] = []
+
+        def tr(step: str, status: str, data: dict | None = None, **kw) -> None:
+            events.append({"t": round((time.perf_counter() - t0) * 1000), "step": step, "status": status,
+                           **(data or {}), **kw})
+        return events, tr
+
+    def _close_trace(self, events: list[dict], tr) -> list[dict]:
+        last = self.world.audit.entries[-1]
+        tr("audit", "pass", seq=last["seq"], hash=last["hash"][:16], prev=last["prev"][:16])
+        return events
+
     # ------------------------------------------------------------------ main entry points
     def submit(self, document: str, channel: str = "copilot") -> dict:
         with self.lock:
             self.expire_pending()
             w = self.world
+            events, tr = self._tracer()
             probe = None
             if not w.lease.paused and (not w.lease.active() or self.rng.random() < self.probe_rate):
+                p0 = time.perf_counter()
                 probe = self.run_probe("lease renewal" if not w.lease.active() else "random spot check")
-            d = w.pipeline.submit(document)
-            out = self._record(d, channel)
+                tr("probe", "block" if probe["verdict"] == "FOOLED" else "pass", reason=probe["reason"],
+                   trick=probe["trick"], verdict=probe["verdict"], ms=round((time.perf_counter() - p0) * 1000))
+            w.pipeline.tracer = tr
+            try:
+                d = w.pipeline.submit(document)
+            finally:
+                w.pipeline.tracer = None
+            out = self._record(d, channel, {"trace": self._close_trace(events, tr)})
             if d.status in ("UNREADABLE", "AI_UNAVAILABLE", "AI_PAUSED"):
                 self.manual_queue.append({"intake_id": d.intake_id, "document": document[:6000],
                                           "why": d.reasons, "at": round(self.clock()), "status": "open"})
@@ -204,10 +227,18 @@ class Service:
                 return self.decisions[intake_id]
             instr = self.world.pipeline.pending[intake_id]
             consent = sign_consent(self.world.investors[instr.account], instr) if approve else None
-            d = self.world.pipeline.resume(intake_id, consent, "" if approve else "investor declined")
+            events, tr = self._tracer()
+            self.world.pipeline.tracer = tr
+            try:
+                d = self.world.pipeline.resume(intake_id, consent, "" if approve else "investor declined")
+            finally:
+                self.world.pipeline.tracer = None
             del self.approvals[intake_id]
+            before = [x for x in self.decisions[intake_id].get("trace", []) if x["step"] != "audit"]
             out = self._record(d, self.decisions[intake_id]["channel"],
-                               {"investor_answer": "approved" if approve else "declined"})
+                               {"investor_answer": "approved" if approve else "declined",
+                                "trace": before + [{**x, "after_investor": True}
+                                                   for x in self._close_trace(events, tr)]})
             self.save()
             return out
 

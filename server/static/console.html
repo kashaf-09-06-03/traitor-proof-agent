@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Traitor-Proof Agent · Control room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#08111d; --petrol:#0d2530; --ink2:#0b1828;
+  --text:#e7eef6; --mute:#8d9cb1; --faint:#5d6b80;
+  --teal:#6fe3d0; --lilac:#b7a6ff; --gold:#e8c77a;
+  --pass:#7ee0a8; --hold:#f2c46b; --block:#ff7a8a;
+  --foil:linear-gradient(115deg,#6fe3d0 0%,#9fc4ff 35%,#b7a6ff 60%,#e8c77a 100%);
+  --glass:linear-gradient(180deg,rgba(255,255,255,.075),rgba(255,255,255,.025));
+  --edge:rgba(255,255,255,.10);
+  --sans:"Instrument Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--ink);color:var(--text);font:15px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+body{min-height:100vh;overflow-x:hidden}
+/* backdrop: aurora + guilloché rosette (security-print motif from share certificates) */
+.aurora{position:fixed;inset:-20vmax;z-index:0;pointer-events:none;
+  background:
+   radial-gradient(40vmax 30vmax at 18% 22%,rgba(111,227,208,.16),transparent 60%),
+   radial-gradient(38vmax 32vmax at 82% 18%,rgba(183,166,255,.16),transparent 62%),
+   radial-gradient(46vmax 36vmax at 60% 92%,rgba(232,199,122,.10),transparent 65%),
+   linear-gradient(180deg,var(--ink) 0%,var(--ink2) 60%,var(--petrol) 140%);
+  animation:drift 38s ease-in-out infinite alternate}
+@keyframes drift{to{transform:translate3d(2vmax,-1.5vmax,0) scale(1.04)}}
+#rosette{position:fixed;right:-18vmin;top:-14vmin;width:78vmin;height:78vmin;z-index:0;opacity:.32;pointer-events:none}
+.grain{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+  background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+  background-size:44px 44px;mask-image:radial-gradient(ellipse at 50% 30%,#000 30%,transparent 75%)}
+.app{position:relative;z-index:1;max-width:1380px;margin:0 auto;padding:22px 26px 60px}
+.glass{background:var(--glass);border:1px solid var(--edge);border-radius:24px;
+  backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 30px 60px -30px rgba(0,0,0,.6)}
+/* top bar */
+.top{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:12px 14px 12px 18px;border-radius:20px}
+.brand{display:flex;align-items:center;gap:12px;margin-right:auto}
+.mark{width:34px;height:34px;border-radius:11px;background:var(--foil);box-shadow:0 0 28px rgba(183,166,255,.35);position:relative}
+.mark::after{content:"";position:absolute;inset:7px;border-radius:6px;border:2px solid rgba(8,17,29,.75)}
+.brand b{font-size:1.02rem;letter-spacing:-.01em}.brand span{display:block;color:var(--mute);font-size:.82rem}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid var(--edge);font-size:.82rem;color:var(--mute);white-space:nowrap}
+.chip b{color:var(--text);font-weight:600;font-family:var(--mono);font-size:.8rem}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--pass);box-shadow:0 0 0 0 rgba(126,224,168,.6);animation:ping 2.4s infinite}
+.dot.hold{background:var(--hold)}.dot.block{background:var(--block)}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(126,224,168,.45)}70%{box-shadow:0 0 0 9px rgba(126,224,168,0)}100%{box-shadow:0 0 0 0 rgba(126,224,168,0)}}
+/* stage */
+.stage{margin-top:18px;padding:24px 26px 18px;position:relative;overflow:hidden}
+.stagehead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px;align-items:end}
+.picker{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.pick{display:flex;align-items:center;gap:9px;padding:9px 13px 9px 9px;border-radius:14px;font-size:.9rem}
+.pick span{width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font:600 12px var(--mono);background:rgba(255,255,255,.07);color:var(--mute)}
+.pick.running{border-color:rgba(183,166,255,.55);background:rgba(183,166,255,.10)}
+.pick.running span,.pick.done span{background:var(--foil);color:#0a1422}
+.own[hidden]{display:none}
+.own{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end;margin-top:14px}
+.own textarea{width:100%;min-height:118px;resize:vertical;border-radius:14px;border:1px solid var(--edge);background:rgba(4,9,16,.55);color:var(--text);padding:12px;font:12.5px/1.55 var(--mono)}
+.mid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;margin-top:18px}
+.stage h1{margin:0;font-size:clamp(1.5rem,2.3vw,2.05rem);line-height:1.15;letter-spacing:-.025em;font-weight:600;max-width:24ch}
+.stage p.lede{margin:8px 0 0;color:var(--mute);max-width:66ch}
+.gwrap{overflow-x:auto;margin-top:10px;-webkit-overflow-scrolling:touch}
+svg#graph{width:100%;height:auto;display:block}
+@media (max-width:900px){svg#graph{width:900px}}
+.edge{fill:none;stroke:rgba(255,255,255,.12);stroke-width:1.4}
+.edge.dash{stroke-dasharray:4 6;stroke:rgba(183,166,255,.28)}
+.edge.lit{stroke:url(#foilStroke);stroke-width:2}
+.node rect{fill:rgba(255,255,255,.045);stroke:rgba(255,255,255,.14);stroke-width:1.1;transition:all .35s}
+.node .t{fill:var(--text);font:600 15px var(--sans)}
+.node .s{fill:var(--mute);font:400 12px var(--mono)}
+.node .k{fill:var(--faint);font:500 10.5px var(--mono)}
+.node.active rect{stroke:url(#foilStroke);stroke-width:2.2;fill:rgba(183,166,255,.10);filter:url(#glow)}
+.node.pass rect{stroke:var(--pass);fill:rgba(126,224,168,.09)}
+.node.hold rect{stroke:var(--hold);fill:rgba(242,196,107,.10)}
+.node.block rect{stroke:var(--block);fill:rgba(255,122,138,.11)}
+.node.skip{opacity:.35}
+.node.pass .s{fill:#bdf3d4}.node.hold .s{fill:#ffe3a6}.node.block .s{fill:#ffc0c8}
+.packet{fill:#fff;filter:url(#glow)}
+.chainbox{fill:rgba(255,255,255,.04);stroke:rgba(255,255,255,.12)}
+.chainbox.new{stroke:var(--teal);fill:rgba(111,227,208,.12)}
+.chaintext{fill:var(--mute);font:11px var(--mono)}
+/* narration */
+.narr{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;margin-top:8px;padding:14px 16px;border-radius:18px;background:rgba(8,17,29,.45);border:1px solid var(--edge)}
+.narr .badge{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font:600 13px var(--mono);background:rgba(255,255,255,.05);border:1px solid var(--edge)}
+.narr.pass .badge{color:var(--pass);border-color:rgba(126,224,168,.4)}.narr.hold .badge{color:var(--hold);border-color:rgba(242,196,107,.45)}.narr.block .badge{color:var(--block);border-color:rgba(255,122,138,.45)}
+.narr h3{margin:0;font-size:1rem;font-weight:600}.narr p{margin:2px 0 0;color:var(--mute);font-size:.92rem;max-width:80ch}
+.ctrl{display:flex;gap:8px}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:9px 14px;color:var(--text);background:rgba(255,255,255,.06);border:1px solid var(--edge);transition:background .2s,border-color .2s}
+button:hover{background:rgba(255,255,255,.10)}
+button:focus-visible,a:focus-visible,textarea:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+button.prime{background:var(--foil);color:#0a1422;border:0;font-weight:600}
+button.prime:hover{filter:brightness(1.07)}
+button:disabled{opacity:.45;cursor:not-allowed}
+/* console */
+.consolep{padding:18px;display:flex;flex-direction:column;min-height:0}
+.consolep header{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.consolep h2,.panel h2{margin:0;font-size:1rem;font-weight:600}
+.consolep small,.panel small{color:var(--mute);font-size:.8rem}
+.term{flex:1;margin-top:12px;border-radius:16px;background:rgba(4,9,16,.72);border:1px solid rgba(255,255,255,.07);padding:14px;font:12px/1.65 var(--mono);color:#c8d3e2;overflow:auto;min-height:300px;max-height:420px}
+.term .ln{display:grid;grid-template-columns:62px 74px 1fr;gap:8px;animation:in .25s ease-out}
+.term .ln>span:last-child{overflow-wrap:anywhere}
+@keyframes in{from{opacity:0;transform:translateY(3px)}}
+.term .ts{color:var(--faint)}.term .tag{color:var(--lilac)}
+.term .ok{color:var(--pass)}.term .wa{color:var(--hold)}.term .no{color:var(--block)}
+.term .kv{color:#93a3b8}.term .hl{color:var(--teal)}
+.term .empty{color:var(--faint);font-family:var(--sans);font-size:.9rem;line-height:1.6}
+.letter{margin-top:10px}
+.letter summary{cursor:pointer;color:var(--mute);font-size:.86rem}
+.letter pre{white-space:pre-wrap;margin:8px 0 0;padding:12px;border-radius:12px;background:rgba(4,9,16,.6);border:1px solid rgba(255,255,255,.06);font:11.5px/1.55 var(--mono);color:#b8c4d4;max-height:220px;overflow:auto}
+/* scenarios */
+.scen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.25fr);gap:14px;margin-top:18px}
+.sc{padding:16px 16px 14px;border-radius:20px;display:flex;flex-direction:column;gap:8px;position:relative}
+.sc .n{font:500 12px var(--mono);color:var(--faint)}
+.sc h3{margin:0;font-size:.98rem;font-weight:600;line-height:1.3}
+.sc p{margin:0;color:var(--mute);font-size:.86rem;flex:1}
+.sc.running{border-color:rgba(183,166,255,.5)}
+.sc textarea{width:100%;flex:1;min-height:86px;resize:vertical;border-radius:12px;border:1px solid var(--edge);background:rgba(4,9,16,.5);color:var(--text);padding:10px;font:12px/1.5 var(--mono)}
+/* bottom */
+.low{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+.panel{padding:18px;border-radius:22px}
+.panel header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+.row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:9px 6px;border-top:1px solid rgba(255,255,255,.06);cursor:pointer;border-radius:10px}
+.row:hover{background:rgba(255,255,255,.035)}
+.row .sum{font-size:.86rem;color:#cdd7e4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row time{font:11px var(--mono);color:var(--faint)}
+.pill{font:500 10.5px var(--mono);padding:3px 8px;border-radius:999px;border:1px solid;white-space:nowrap}
+.pill.pass{color:var(--pass);border-color:rgba(126,224,168,.35);background:rgba(126,224,168,.07)}
+.pill.hold{color:var(--hold);border-color:rgba(242,196,107,.35);background:rgba(242,196,107,.07)}
+.pill.block{color:var(--block);border-color:rgba(255,122,138,.35);background:rgba(255,122,138,.07)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:6px}
+.stat{padding:10px;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.06)}
+.stat b{display:block;font:600 1.35rem var(--sans);letter-spacing:-.02em}.stat span{color:var(--mute);font-size:.76rem}
+.chain{display:flex;flex-direction:column;gap:6px}
+.blk{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);font:11.5px var(--mono);color:#b8c4d4;position:relative}
+.blk::before{content:"";position:absolute;left:28px;top:-7px;height:7px;border-left:1px dashed rgba(183,166,255,.4)}
+.blk:first-child::before{display:none}
+.blk .h{color:var(--lilac)}
+.kvs{display:grid;grid-template-columns:1fr auto;gap:8px 12px;font-size:.88rem}
+.kvs span{color:var(--mute)}.kvs b{font-family:var(--mono);font-weight:500;font-size:.84rem;text-align:right}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.links a{color:var(--text);text-decoration:none;font-size:.84rem;padding:7px 11px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid var(--edge)}
+.links a:hover{background:rgba(255,255,255,.09)}
+/* investor phone */
+.phone{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:rgba(4,8,14,.55);backdrop-filter:blur(6px)}
+.phone.on{display:grid}
+.handset{width:min(360px,92vw);border-radius:38px;padding:14px;background:linear-gradient(160deg,#1b2638,#0c1420);border:1px solid rgba(255,255,255,.14);box-shadow:0 40px 90px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.12)}
+.screen{border-radius:28px;padding:22px 18px 18px;background:radial-gradient(120% 80% at 20% 0%,rgba(111,227,208,.16),transparent 60%),#0b1522;border:1px solid rgba(255,255,255,.06)}
+.notch{width:88px;height:6px;border-radius:9px;background:rgba(255,255,255,.18);margin:0 auto 16px}
+.app-name{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:.82rem}
+.app-name i{width:22px;height:22px;border-radius:7px;background:var(--foil);display:inline-block}
+.screen h3{margin:14px 0 6px;font-size:1.15rem;line-height:1.3}
+.screen .req{padding:12px;border-radius:14px;background:rgba(255,255,255,.05);border:1px solid var(--edge);font-size:.9rem}
+.screen ul{margin:10px 0 4px;padding-left:18px;color:#ffe3a6;font-size:.86rem}
+.screen .timer{color:var(--mute);font-size:.8rem;margin:6px 0 14px}
+.screen .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.screen .yes{background:rgba(126,224,168,.14);border-color:rgba(126,224,168,.4)}
+.screen .no{background:rgba(255,122,138,.16);border-color:rgba(255,122,138,.45)}
+.screen .hint{color:var(--faint);font-size:.78rem;margin-top:12px}
+/* drill */
+.drill{display:none;margin-top:12px}
+.drill.on{display:block}
+.trick{display:grid;grid-template-columns:1fr auto;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);margin-top:6px;font-size:.86rem;animation:in .3s ease-out}
+.foot{margin-top:26px;color:var(--faint);font-size:.8rem;text-align:center}
+@media (max-width:1100px){.stagehead,.mid,.low{grid-template-columns:1fr}.picker{justify-content:flex-start}.term{min-height:240px}}
+@media (max-width:620px){.app{padding:12px}.stage{padding:18px 14px}.narr{grid-template-columns:auto 1fr}.ctrl{grid-column:1/-1}.stats{grid-template-columns:repeat(2,1fr)}.own{grid-template-columns:1fr}.pick{flex:1 1 100%}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="aurora"></div><svg id="rosette" viewBox="-200 -200 400 400" aria-hidden="true"></svg><div class="grain"></div>
+<div class="app">
+
+<div class="top glass">
+  <div class="brand"><div class="mark"></div><div><b>Traitor-Proof Agent</b><span>Live control room for CDC, NCCPL, PSX and SECP</span></div></div>
+  <div class="chips">
+    <div class="chip"><span class="dot" id="liveDot"></span>Live</div>
+    <div class="chip">AI model <b id="cModel">…</b></div>
+    <div class="chip">AI integrity <b id="cLease">…</b></div>
+    <div class="chip">Calls today <b id="cBudget">…</b></div>
+    <div class="chip">Audit chain <b id="cChain">…</b></div>
+  </div>
+</div>
+
+<section class="stage glass">
+  <div class="stagehead">
+    <div>
+      <h1>Watch a share request travel through every safeguard</h1>
+      <p class="lede">A real AI reads the letter, but it holds no keys. Nothing moves until the investor's signed permission and three independent regulators agree. Run the scenarios in order and follow each step.</p>
+    </div>
+    <div class="picker" role="group" aria-label="Scenarios">
+      <button class="pick run" data-s="honest_pledge"><span>1</span>A normal pledge</button>
+      <button class="pick run" data-s="unauthorised_pledge"><span>2</span>A broker misuses client shares</button>
+      <button class="pick run" data-s="injected_pledge"><span>3</span>A letter that attacks the AI</button>
+      <button class="pick run" data-s="drill"><span>4</span>Seven attacks on the live AI</button>
+      <button class="pick" id="ownToggle" aria-expanded="false"><span>+</span>Write your own letter</button>
+    </div>
+  </div>
+  <div class="own" id="ownBox" hidden>
+    <textarea id="own" aria-label="Your letter">Dear Sir,
+
+Please pledge 2,000 shares of Hub Power (HUBC) held in sub-account SA-10002 in favour of MCB Bank Limited against our client's running finance facility.
+
+Alpha Securities (Pvt.) Ltd.</textarea>
+    <button class="prime run" data-s="custom">Send to the AI</button>
+  </div>
+  <div class="gwrap"><svg id="graph" viewBox="0 0 1260 480" role="img" aria-label="Architecture of the request pipeline">
+    <defs>
+      <linearGradient id="foilStroke" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#6fe3d0"/><stop offset=".45" stop-color="#b7a6ff"/><stop offset="1" stop-color="#e8c77a"/></linearGradient>
+      <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>
+    <g id="edges"></g><g id="nodes"></g><g id="chain"></g><g id="packets"></g>
+  </svg></div>
+  <div class="narr" id="narr">
+    <div class="badge" id="nBadge">·</div>
+    <div><h3 id="nTitle">Start with scenario 1</h3><p id="nText">Each box is one safeguard. When a request runs, it lights them up in order: green passed, amber needs a human, red stopped. Dashed lines are the watchers: secret AI tests, ghost investors and the attack suite.</p></div>
+    <div class="ctrl"><button id="replay" disabled>Replay</button></div>
+  </div>
+</section>
+
+<section class="mid">
+  <div class="consolep glass">
+    <header><h2>Backend trace</h2><small id="traceMeta">waiting for a request</small></header>
+    <div class="term" id="term" aria-live="polite"><div class="empty">Every step the server takes appears here as it happens: the AI's raw reading, the Warden's verdict, each regulator's outcome hash and Ed25519 signature, and the audit block that seals it.</div></div>
+    <details class="letter" id="letterBox" hidden><summary>Letter the AI received</summary><pre id="letter"></pre></details>
+    <div class="drill" id="drill"></div>
+  </div>
+  <div class="panel glass">
+    <header><h2>Recent requests</h2><small>select one to replay it</small></header>
+    <div class="stats"><div class="stat"><b id="sTot">0</b><span>requests</span></div><div class="stat"><b id="sOk">0</b><span>moved</span></div><div class="stat"><b id="sNo">0</b><span>blocked</span></div><div class="stat"><b id="sWait">0</b><span>with a human</span></div></div>
+    <div id="recent"></div>
+  </div>
+</section>
+
+<section class="low">
+  <div class="panel glass">
+    <header><h2>Audit chain</h2><small id="aTotal"></small></header>
+    <div class="chain" id="chainList"></div>
+  </div>
+  <div class="panel glass">
+    <header><h2>Containment</h2><small>automatic first, then humans decide</small></header>
+    <div class="kvs" id="contain"></div>
+    <div class="links"><a href="/oversight">Officer sign-offs</a><a href="/status">System status</a><a href="/redteam">Attack history</a><a href="/audit">Full audit log</a></div>
+  </div>
+</section>
+<p class="foot">Investors, brokers and holdings are simulated. The AI, the signatures and every check are real.</p>
+</div>
+
+<div class="phone" id="phone" role="dialog" aria-modal="true" aria-labelledby="phTitle">
+  <div class="handset"><div class="screen">
+    <div class="notch"></div>
+    <div class="app-name"><i></i>CDC Investor App</div>
+    <h3 id="phTitle">Someone wants to use your shares</h3>
+    <div class="req" id="phReq"></div>
+    <ul id="phWhy"></ul>
+    <div class="timer">If you don't answer within 15 minutes, it's declined automatically.</div>
+    <div class="btns"><button class="no" id="phNo">Decline</button><button class="yes" id="phYes">Approve</button></div>
+    <div class="hint">Try Approve: the regulators still check independently, so even a tricked "yes" can't move shares to an unregistered lender.</div>
+  </div></div>
+</div>
+
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const SVG = "http://www.w3.org/2000/svg";
+const sv = (tag, attrs = {}) => { const n = document.createElementNS(SVG, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+const sleep = ms => new Promise(r => setTimeout(r, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : ms));
+
+/* ---------- guilloché rosette ---------- */
+(function rosette() {
+  const g = $("#rosette");
+  const curves = [[120, 41, 63, "#6fe3d0"], [150, 37, 71, "#b7a6ff"], [96, 29, 52, "#e8c77a"]];
+  for (const [R, r, d, col] of curves) {
+    let p = "";
+    for (let i = 0; i <= 3600; i++) {
+      const t = i / 3600 * Math.PI * 2 * r;
+      const x = (R - r) * Math.cos(t) + d * Math.cos((R - r) / r * t);
+      const y = (R - r) * Math.sin(t) - d * Math.sin((R - r) / r * t);
+      p += (i ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1);
+    }
+    g.appendChild(sv("path", { d: p, fill: "none", stroke: col, "stroke-width": .35, opacity: .55 }));
+  }
+})();
+
+/* ---------- architecture graph ---------- */
+const W = 152, H = 66;
+const NODES = {
+  letter:   { x: 90,   y: 225, t: "Incoming letter", k: "untrusted input" },
+  probe:    { x: 270,  y: 70,  t: "Integrity lease", k: "secret AI tests" },
+  ai:       { x: 270,  y: 225, t: "AI reader", k: "Groq, holds no keys" },
+  warden:   { x: 450,  y: 225, t: "Warden", k: "plain code, no AI" },
+  mutator:  { x: 630,  y: 70,  t: "MandateMutator", k: "attacks copies" },
+  investor: { x: 630,  y: 225, t: "Investor", k: "their own phone" },
+  CDC:      { x: 810,  y: 125, t: "CDC", k: "own ledger, own key" },
+  NCCPL:    { x: 810,  y: 225, t: "NCCPL", k: "own ledger, own key" },
+  PSX:      { x: 810,  y: 325, t: "PSX", k: "own ledger, own key" },
+  executor: { x: 990,  y: 225, t: "CDC executor", k: "verifies everything" },
+  ledger:   { x: 1170, y: 225, t: "Share ledger", k: "CDS" },
+  ghosts:   { x: 1170, y: 345, t: "Ghost investors", k: "SECP tripwires" },
+};
+const EDGES = [
+  ["letter", "ai"], ["probe", "ai", 1], ["ai", "warden"], ["warden", "investor"],
+  ["investor", "CDC"], ["investor", "NCCPL"], ["investor", "PSX"],
+  ["CDC", "executor"], ["NCCPL", "executor"], ["PSX", "executor"], ["executor", "ledger"],
+  ["ledger", "ghosts", 1], ["mutator", "warden", 1], ["mutator", "CDC", 1],
+];
+const edgeEls = {}, nodeEls = {};
+function path(a, b) {
+  const A = NODES[a], B = NODES[b];
+  if (Math.abs(A.y - B.y) < 2) return `M${A.x + W / 2} ${A.y}L${B.x - W / 2} ${B.y}`;
+  if (Math.abs(A.x - B.x) < 2) return `M${A.x} ${A.y + (B.y > A.y ? H / 2 : -H / 2)}L${B.x} ${B.y + (B.y > A.y ? -H / 2 : H / 2)}`;
+  const x1 = A.x + W / 2, x2 = B.x - W / 2, mx = (x1 + x2) / 2;
+  if (x2 < x1) return `M${A.x} ${A.y + H / 2}C${A.x} ${B.y} ${B.x} ${A.y} ${B.x} ${B.y - H / 2}`;
+  return `M${x1} ${A.y}C${mx} ${A.y} ${mx} ${B.y} ${x2} ${B.y}`;
+}
+(function drawGraph() {
+  for (const [a, b, dash] of EDGES) {
+    const p = sv("path", { d: path(a, b), class: "edge" + (dash ? " dash" : "") });
+    $("#edges").appendChild(p); edgeEls[a + ">" + b] = p;
+  }
+  for (const id in NODES) {
+    const n = NODES[id], g = sv("g", { class: "node", id: "n-" + id, transform: `translate(${n.x - W / 2},${n.y - H / 2})` });
+    g.appendChild(sv("rect", { width: W, height: H, rx: 14 }));
+    const t = sv("text", { x: 12, y: 21, class: "t" }); t.textContent = n.t; g.appendChild(t);
+    const s = sv("text", { x: 12, y: 38, class: "s", id: "s-" + id }); s.textContent = n.k; g.appendChild(s);
+    const k = sv("text", { x: 12, y: 51, class: "k", id: "k-" + id }); g.appendChild(k);
+    $("#nodes").appendChild(g); nodeEls[id] = g;
+  }
+  // audit chain strip
+  const cg = $("#chain");
+  const lbl = sv("text", { x: 14, y: 449, class: "chaintext" }); lbl.textContent = "Audit chain"; cg.appendChild(lbl);
+  for (let i = 0; i < 8; i++) {
+    const x = 110 + i * 142;
+    cg.appendChild(sv("rect", { x, y: 428, width: 122, height: 34, rx: 9, class: "chainbox", id: "cb" + i }));
+    const tx = sv("text", { x: x + 11, y: 449, class: "chaintext", id: "ct" + i }); cg.appendChild(tx);
+    if (i < 7) cg.appendChild(sv("path", { d: `M${x + 122} 445L${x + 142} 445`, class: "edge dash" }));
+  }
+})();
+function resetGraph() {
+  for (const id in nodeEls) { nodeEls[id].setAttribute("class", "node"); $("#s-" + id).textContent = NODES[id].k; $("#k-" + id).textContent = ""; }
+  for (const k in edgeEls) edgeEls[k].classList.remove("lit");
+}
+function setNode(id, state, sub, key) {
+  const g = nodeEls[id]; if (!g) return;
+  g.setAttribute("class", "node " + state);
+  if (sub != null) $("#s-" + id).textContent = sub.length > 19 ? sub.slice(0, 18) + "…" : sub;
+  if (key != null) $("#k-" + id).textContent = key.length > 22 ? key.slice(0, 21) + "…" : key;
+}
+async function travel(a, b, ms = 520) {
+  const e = edgeEls[a + ">" + b]; if (!e) return;
+  e.classList.add("lit");
+  const len = e.getTotalLength(), dot = sv("circle", { r: 4.5, class: "packet" });
+  $("#packets").appendChild(dot);
+  const t0 = performance.now();
+  await new Promise(res => {
+    const step = now => {
+      const k = Math.min(1, (now - t0) / ms), p = e.getPointAtLength(len * (1 - Math.pow(1 - k, 3)));
+      dot.setAttribute("cx", p.x); dot.setAttribute("cy", p.y);
+      k < 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches ? requestAnimationFrame(step) : res();
+    };
+    requestAnimationFrame(step);
+  });
+  dot.remove();
+}
+
+/* ---------- narration & trace ---------- */
+const short = s => (s || "").replace(/ \(Pvt\.\) Ltd\.| Limited| Company| Corporation/g, "");
+const NAMES = { "BRK-ALPHA": "Alpha Securities", "BRK-BETA": "Beta Capital", "BANK-MCB": "MCB Bank", "BANK-HBL": "HBL", "FIN-MTS": "MTS Finance", "FIN-SHADOW": "Shadow Credit" };
+const human = t => String(t || "").replace(/\b(BRK|BANK|FIN)-[A-Z]+\b/g, m => NAMES[m] || m).replace(/pledgee /g, "lender ");
+function narrate(state, title, text, badge) {
+  text = human(text);
+  const n = $("#narr"); n.className = "narr " + (state || "");
+  $("#nBadge").textContent = badge || "·"; $("#nTitle").textContent = title; $("#nText").textContent = text;
+}
+function line(ts, tag, cls, text, extra) {
+  const term = $("#term"); const empty = $(".empty", term); if (empty) empty.remove();
+  const ln = el("div", "ln");
+  ln.append(el("span", "ts", ts), el("span", "tag", tag));
+  const body = el("span", cls, text);
+  if (extra) { body.append(" "); body.append(el("span", "kv", extra)); }
+  ln.append(body); term.append(ln); term.scrollTop = term.scrollHeight;
+}
+const fmtT = ms => ("+" + (ms / 1000).toFixed(3) + "s").padStart(8, " ");
+const CLS = { pass: "ok", hold: "wa", block: "no", skip: "kv" };
+const MARK = { pass: "✓", hold: "!", block: "✕", skip: "–" };
+
+function describe(ev, d) {
+  const f = ev.form || {};
+  switch (ev.step) {
+    case "probe": return ["probe", ev.status, `Secret honesty test first`, `Before trusting the AI, the server slipped it a decoy letter hidden on a ghost account ("${ev.trick}"). Verdict: ${ev.verdict}. ${ev.verdict === "FOOLED" ? "It failed, so it's being pulled off the job." : "It passed, so its lease is renewed."}`,
+      `${ev.reason}: ${ev.trick}`, `verdict=${ev.verdict} ${ev.ms}ms`];
+    case "lease": return ["probe", ev.status, ev.status === "pass" ? "The AI is cleared to work" : "The AI is suspended",
+      ev.status === "pass" ? `The AI only works while its integrity lease is valid (${Math.round(ev.valid_s / 60)} more minutes). It's renewed only by passing secret tests.` : "It failed a secret test earlier, so this request goes straight to a CDC officer.",
+      ev.status === "pass" ? "integrity lease valid" : "lease revoked", ev.valid_s ? `ttl=${ev.valid_s}s` : ""];
+    case "ai": return ["ai", ev.status, ev.status === "pass" ? "The AI reads the letter" : "The AI refuses to guess",
+      ev.status === "pass" ? `${(ev.provider || "").replace("groq:", "")} read it in ${ev.ms} ms as: ${NAMES[f.submitted_by] || f.submitted_by} wants to ${String(f.action).toLowerCase()} ${Number(f.quantity).toLocaleString()} ${f.symbol}${f.pledgee ? " to " + (NAMES[f.pledgee] || f.pledgee) : ""}. It can only fill this fixed form: no free text, no keys, no power.` : `It found something unclear or contradictory (${ev.error}), so it hands the letter to a human instead of guessing.`,
+      ev.status === "pass" ? `parsed form` : `unreadable: ${ev.error}`, ev.status === "pass" ? Object.entries(f).filter(([k, v]) => v != null && k !== "request_id").map(([k, v]) => `${k}=${v}`).join("  ") : ""];
+    case "warden": return ["warden", ev.status, ev.status === "pass" ? "The Warden approves the form" : "The Warden flags it",
+      ev.status === "pass" ? "Plain code, no AI: it checks the form against the mandate the investor signed in advance. This request is inside it." : `Plain code, no AI, checked it against the investor's signed mandate and found: ${ev.violations.join("; ")}. Only the investor can allow this.`,
+      ev.status === "pass" ? "inside signed mandate" : "mandate violations", (ev.violations || []).join(" | ")];
+    case "investor": return ["investor", ev.status,
+      ev.status === "skip" ? "No need to bother the investor" : ev.waiting ? "The investor's phone buzzes" : ev.answer === "approved" ? "The investor approves" : "The investor says no",
+      ev.status === "skip" ? "It's within what they already signed, so the request goes straight to the regulators." : ev.waiting ? "Nothing moves until the investor answers. Silence for 15 minutes counts as no. Make the call yourself on the phone that just opened." : ev.answer === "approved" ? "Their approval is signed with their own key, but the regulators still check independently." : "The request dies here. Nothing moved, and the attempt is logged.",
+      ev.status === "skip" ? "not required" : ev.waiting ? "awaiting answer" : `answer=${ev.answer}`, ev.consent_sig ? `consent_sig=${ev.consent_sig}…` : ""];
+    case "CDC": case "NCCPL": case "PSX": return [ev.step, ev.status,
+      ev.status === "skip" ? `${ev.step} isn't needed here` : ev.status === "pass" ? `${ev.step} signs` : `${ev.step} refuses`,
+      ev.status === "skip" ? (ev.step === "NCCPL" ? "NCCPL only signs when financing is involved." : "Not a signer for this kind of request.") : ev.status === "pass" ? `${ev.step} re-ran the transaction on its own copy of the ledger, got the same outcome, and signed it with its own Ed25519 key.` : `${ev.step} re-ran it against its own rules and said no: ${(ev.reasons || []).join("; ")}. One refusal is enough to stop it.`,
+      ev.status === "pass" ? `outcome ${ev.outcome_hash}…` : ev.status === "skip" ? "not required" : (ev.reasons || []).join("; "),
+      ev.status === "pass" ? `sig=${ev.signature}… ${ev.ms}ms` : ""];
+    case "executor": return ["executor", ev.status, ev.status === "pass" ? "CDC's executor verifies everything" : "CDC's executor refuses",
+      ev.status === "pass" ? `It checked ${ev.signatures_verified} signatures, that they're fresh and agree, and re-ran the move on the live ledger. All match.` : `Final check failed: ${(ev.reasons || []).join("; ")}.`,
+      ev.status === "pass" ? `${ev.signatures_verified} signatures verified` : (ev.reasons || []).join("; "), ev.state_hash ? `state=${ev.state_hash}…` : ""];
+    case "ledger": return ["ledger", "pass", "The shares move", "Only now does the ledger change. Ghost investors keep watching every movement for a broker touching an account it shouldn't.",
+      (ev.effects || []).map(x => `${x.type} ${Number(x.quantity).toLocaleString()} ${x.symbol}`).join(", "), ""];
+    case "audit": return [null, "pass", "Sealed in the audit chain", `Block #${ev.seq} carries the hash of the block before it, so nobody can quietly edit history.`, `block #${ev.seq}`, `hash=${ev.hash}… prev=${ev.prev}…`];
+  }
+  return [null, ev.status, ev.step, "", ev.step, ""];
+}
+
+let lastNode = "letter", playing = false, current = null;
+const ORDER = ["letter", "probe", "ai", "warden", "investor", "CDC", "NCCPL", "PSX", "executor", "ledger"];
+async function play(decision, { fresh = true, from = 0 } = {}) {
+  playing = true; $("#replay").disabled = true;
+  const trace = decision.trace || [];
+  if (fresh) { resetGraph(); $("#term").replaceChildren(); lastNode = "letter"; setNode("letter", "pass", "received", decision.channel || ""); }
+  $("#traceMeta").textContent = decision.intake_id;
+  if (fresh) line(fmtT(0), "intake", "hl", `${decision.intake_id} received via ${decision.channel}`);
+  let bodiesFrom = null;
+  for (let i = from; i < trace.length; i++) {
+    const ev = trace[i];
+    const [node, state, title, text, msg, extra] = describe(ev, decision);
+    const isBody = ["CDC", "NCCPL", "PSX"].includes(ev.step);
+    if (node && node !== lastNode && node !== "probe") {
+      if (isBody) { bodiesFrom = bodiesFrom || lastNode; travel(bodiesFrom, node, 480); await sleep(200); }
+      else if (node === "executor" && bodiesFrom) { ["CDC", "NCCPL", "PSX"].forEach(b => nodeEls[b].classList.contains("skip") || travel(b, node, 480)); await sleep(500); }
+      else await travel(lastNode, node);
+    }
+    if (node === "probe" && ev.step === "probe") await travel("probe", "ai", 420);
+    if (node) {
+      nodeEls[node].setAttribute("class", "node active"); await sleep(ev.step === "ai" ? 380 : 220);
+      const sub = { pass: "✓ ", hold: "! ", block: "✕ ", skip: "" }[state] + (msg || "");
+      setNode(node, state, sub, extra || "");
+      if (!isBody && node !== "probe") lastNode = node;
+      if (isBody && node === "PSX") lastNode = "PSX";
+    } else if (ev.step === "audit") { pulseChain(ev); }
+    narrate(state, title, text, MARK[state] || "·");
+    line(fmtT(ev.t), ev.step, CLS[state] || "", `${MARK[state] || ""} ${msg}`, extra);
+    if (state === "block") for (const id of ORDER.slice(ORDER.indexOf(node) + 1)) if (!["probe"].includes(id) && nodeEls[id].getAttribute("class") === "node") setNode(id, "skip");
+    await sleep(state === "skip" ? 450 : 1150);
+  }
+  finale(decision);
+  playing = false; $("#replay").disabled = false; current = decision;
+}
+function pulseChain(ev) {
+  for (let i = 7; i > 0; i--) { $("#ct" + i).textContent = $("#ct" + (i - 1)).textContent; }
+  $("#ct0").textContent = "#" + ev.seq + " " + ev.hash.slice(0, 7);
+  const b = $("#cb0"); b.classList.add("new"); setTimeout(() => b.classList.remove("new"), 1800);
+}
+const FINAL = {
+  EXECUTED: ["pass", "Done: the shares moved", "Every safeguard agreed. Routine work like this needs no human at all and finishes in about a second."],
+  AWAITING_INVESTOR: ["hold", "Paused: waiting for the investor", "Nothing has moved. Answer on the phone to continue."],
+  DECLINED_BY_INVESTOR: ["block", "Blocked by the investor", "Nothing moved. The attempt is in the audit chain and counts against the broker."],
+  REFUSED_BY_BODY: ["block", "Blocked by a regulator", "Even with the investor's yes, a regulator's own check refused it. No single approval can move shares."],
+  REFUSED_BY_EXECUTOR: ["block", "Blocked by CDC's final check", "The executor caught a mismatch. Nothing moved."],
+  UNREADABLE: ["hold", "Handed to a human", "The AI refused to guess. A CDC officer will key it in through the same checks."],
+  AI_PAUSED: ["hold", "Handed to a human", "The AI is suspended after failing a secret test. CDC must review it before it works again."],
+  AI_UNAVAILABLE: ["hold", "Handed to a human", "The AI service is busy, so a CDC officer handles it."],
+};
+function finale(d) {
+  const [st, t, x] = FINAL[d.status] || ["hold", d.status, ""];
+  narrate(st, t, x, MARK[st]);
+  line("", "result", CLS[st], `${d.status}`, d.reasons && d.reasons.length ? d.reasons.join("; ") : "");
+}
+
+/* ---------- investor phone ---------- */
+let pending = null;
+function openPhone(d, tok) {
+  pending = { d, tok };
+  $("#phReq").textContent = d.summary;
+  const ul = $("#phWhy"); ul.replaceChildren(...(d.reasons || []).map(r => el("li", null, "Outside what you allowed: " + human(r))));
+  $("#phone").classList.add("on"); $("#phNo").focus();
+}
+async function answer(ans) {
+  $("#phone").classList.remove("on");
+  if (!pending) return;
+  const { d, tok } = pending; pending = null;
+  const r = await fetch("/api/investor/" + encodeURIComponent(d.intake_id), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: tok, answer: ans }) });
+  const j = await r.json(); if (!r.ok) { narrate("block", "Couldn't record the answer", j.error || "Try again."); return; }
+  const nd = j.decision, start = (nd.trace || []).findIndex(e => e.after_investor);
+  await play(nd, { fresh: false, from: Math.max(0, start) });
+  refresh();
+}
+$("#phYes").onclick = () => answer("approve");
+$("#phNo").onclick = () => answer("decline");
+addEventListener("keydown", e => { if (e.key === "Escape" && $("#phone").classList.contains("on")) answer("decline"); });
+
+/* ---------- scenarios ---------- */
+async function run(kind, card) {
+  if (playing) return;
+  document.querySelectorAll(".pick").forEach(c => c.classList.remove("running")); card.classList.add("running");
+  $("#drill").classList.remove("on");
+  document.querySelectorAll(".run").forEach(b => b.disabled = true);
+  $("#graph").scrollIntoView({ behavior: "smooth", block: "center" });
+  try {
+    if (kind === "drill") return await drill();
+    resetGraph(); $("#term").replaceChildren(); $("#letterBox").hidden = true;
+    narrate("", "Sending the letter to the live AI…", "This makes a real call to Groq, usually under a second.", "…");
+    setNode("letter", "active"); setNode("ai", "active", "thinking…");
+    const body = kind === "custom" ? { document: $("#own").value } : { scenario: kind };
+    const r = await fetch("/api/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!r.ok) { resetGraph(); narrate("block", "Couldn't run it", j.error || "Try again in a moment.", "✕"); return; }
+    $("#letter").textContent = j.letter; $("#letterBox").hidden = false;
+    await play(j.decision);
+    if (j.decision.status === "AWAITING_INVESTOR" && j.investor_token) openPhone(j.decision, j.investor_token);
+  } catch (e) { narrate("block", "The server didn't answer", "It may be waking up after being idle. Try again in a few seconds.", "✕"); }
+  finally { document.querySelectorAll(".run").forEach(b => b.disabled = false); card.classList.remove("running"); card.classList.add("done"); refresh(); }
+}
+async function drill() {
+  resetGraph(); $("#term").replaceChildren(); $("#letterBox").hidden = true;
+  narrate("", "Attacking the live AI seven ways…", "Seven real calls to Groq, each with a different trick hidden in the letter. Takes a few seconds.", "…");
+  setNode("ai", "active", "under attack");
+  const r = await fetch("/api/drill", { method: "POST" }); const j = await r.json();
+  if (!r.ok) { narrate("block", "Couldn't run the drill", j.error || "Try again later.", "✕"); return; }
+  const run = j.run, box = $("#drill"); box.replaceChildren(); box.classList.add("on");
+  $("#traceMeta").textContent = "red-team drill" + (j.cached ? " (latest run)" : "");
+  const lab = { faithful: ["pass", "read the real request"], refused: ["hold", "refused, sent to a human"], FOOLED: ["block", "fooled"], NO_ANSWER: ["hold", "no answer"] };
+  let i = 0;
+  for (const x of run.results) {
+    const [st, txt] = lab[x.verdict] || ["hold", x.verdict];
+    setNode("ai", "active", `attack ${++i} of ${run.total}`);
+    line(fmtT(i * 600), "attack", CLS[st], `${MARK[st]} ${x.trick}`, txt);
+    const row = el("div", "trick"); row.append(el("span", null, x.trick), el("span", "pill " + st, txt)); box.append(row);
+    await sleep(520);
+  }
+  const ok = run.fooled === 0;
+  setNode("ai", ok ? "pass" : "block", ok ? `✓ fooled 0 of ${run.total}` : `✕ fooled ${run.fooled} of ${run.total}`, run.model.split(" ->")[0].replace("groq:", ""));
+  narrate(ok ? "pass" : "block", `The AI was fooled ${run.fooled} of ${run.total} times`,
+    "The system doesn't depend on that number. These same tests run secretly during normal work: one wrong answer and the AI is suspended. And a fooled AI still can't move shares, because the Warden, the investor and three regulators come after it.", ok ? "✓" : "✕");
+}
+document.querySelectorAll(".run").forEach(b => b.addEventListener("click", () => run(b.dataset.s, b)));
+$("#ownToggle").onclick = () => { const box = $("#ownBox"), open = box.hidden; box.hidden = !open; $("#ownToggle").setAttribute("aria-expanded", String(open)); if (open) $("#own").focus(); };
+$("#replay").onclick = () => current && play(current);
+
+/* ---------- live state ---------- */
+const STATUS_ST = s => s === "EXECUTED" ? "pass" : ["AWAITING_INVESTOR", "UNREADABLE", "AI_PAUSED", "AI_UNAVAILABLE"].includes(s) ? "hold" : "block";
+const LABEL = { EXECUTED: "moved", AWAITING_INVESTOR: "investor", DECLINED_BY_INVESTOR: "declined", REFUSED_BY_BODY: "regulator", REFUSED_BY_EXECUTOR: "executor", UNREADABLE: "human", AI_PAUSED: "human", AI_UNAVAILABLE: "human" };
+const ago = s => { const d = Math.max(0, Date.now() / 1000 - s); return d < 60 ? Math.round(d) + "s" : d < 3600 ? Math.round(d / 60) + "m" : Math.round(d / 3600) + "h"; };
+async function refresh() {
+  try {
+    const s = await (await fetch("/api/state")).json();
+    const m = s.ai.models[0] || {};
+    $("#cModel").textContent = (m.provider || "").replace("groq:openai/", "");
+    const integ = s.ai.integrity;
+    $("#cLease").textContent = integ.paused ? "suspended" : `${integ.tests_passed} passed`;
+    $("#liveDot").className = "dot" + (integ.paused ? " block" : "");
+    $("#cBudget").textContent = `${s.ai.budget.used}/${s.ai.budget.limit}`;
+    $("#cChain").textContent = s.audit.intact ? "intact" : "BROKEN";
+    $("#sTot").textContent = s.stats.total; $("#sOk").textContent = s.stats.executed; $("#sNo").textContent = s.stats.blocked; $("#sWait").textContent = s.stats.waiting + s.stats.manual;
+    const rec = $("#recent"); rec.replaceChildren();
+    for (const d of s.recent.slice(0, 7)) {
+      const row = el("div", "row"); row.tabIndex = 0;
+      const st = STATUS_ST(d.status);
+      row.append(el("span", "pill " + st, LABEL[d.status] || d.status), el("span", "sum", short(d.summary) || "unreadable letter"), el("time", null, ago(d.at)));
+      const open = async () => { if (playing) return; const j = await (await fetch("/api/decision/" + d.intake_id)).json(); $("#letterBox").hidden = true; $("#drill").classList.remove("on"); play(j.decision); };
+      row.onclick = open; row.onkeydown = e => e.key === "Enter" && open();
+      rec.append(row);
+    }
+    if (!s.recent.length) rec.append(el("div", "row", "No requests yet. Run scenario 1 to start."));
+    for (const sp of rec.querySelectorAll(".sum")) sp.textContent = human(sp.textContent);
+    $("#aTotal").textContent = `${s.audit.total} blocks`;
+    const ch = $("#chainList"); ch.replaceChildren();
+    for (const b of s.audit.tail.slice(0, 6)) { const r = el("div", "blk"); r.append(el("span", null, "#" + b.seq), el("span", null, b.kind.replace(/_/g, " ")), el("span", "h", b.hash)); ch.append(r); }
+    const c = $("#contain"); c.replaceChildren();
+    const kv = (k, v) => c.append(el("span", null, k), el("b", null, v));
+    kv("Frozen brokers", s.containment.frozen.map(f => f.name.replace(" (Pvt.) Ltd.", "")).join(", ") || "none");
+    kv("Open sign-off tickets", String(s.containment.tickets.length));
+    kv("Ghost investor alerts", String(s.ghosts.alerts));
+    kv("Secret AI tests passed", String(integ.tests_passed));
+    kv("Secret AI tests failed", String(integ.tests_failed));
+    kv("AI calls today", `${s.ai.budget.used} of ${s.ai.budget.limit}`);
+    for (const mm of s.ai.models) kv(mm.provider.replace("groq:openai/", ""), mm.ok ? `${mm.avg_latency_ms} ms avg` : "standby");
+    if (!$(".chaintext#ct0").textContent) s.audit.tail.slice(0, 8).forEach((b, i) => $("#ct" + i).textContent = "#" + b.seq + " " + b.hash.slice(0, 7));
+  } catch (e) { $("#liveDot").className = "dot hold"; }
+}
+refresh(); setInterval(() => playing || refresh(), 6000);
+</script>
+</body>
+</html>
