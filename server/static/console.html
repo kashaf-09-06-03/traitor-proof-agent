@@ -264,13 +264,24 @@ const sv = (tag, attrs = {}) => { const n = document.createElementNS(SVG, tag); 
 const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const sleep = ms => new Promise(r => setTimeout(r, RM ? 0 : ms));
 
-/* ---------- pixel field: glyph cells drawn from audit hashes ---------- */
-const field = { hashes: "0f3a9c27be41d58e", cells: [], mouse: { x: -999, y: -999 } };
-function shapeAt(x, y, w, h) {
-  // two seal-like rosettes, one top-left, one bottom-right, like ink stamps on a certificate
+/* ---------- pixel field: glyph cells drawn from audit hashes, always drifting ---------- */
+const field = { hashes: "0f3a9c27be41d58e", mouse: { x: -999, y: -999 }, S: 16, last: 0 };
+function seals(t, w, h) {
+  const m = Math.min(w, h);
+  return [
+    // [centre x, centre y, radius, petals, rotation]
+    [w * (.22 + .2 * Math.sin(t * .07)), h * (.62 + .18 * Math.sin(t * .05 + 1)), m * .40, 7, t * .09],
+    [w * (.8 + .22 * Math.cos(t * .06)), h * (.3 + .22 * Math.sin(t * .045 + 2)), m * .34, 9, -t * .11],
+    // a smaller seal that keeps crossing the screen and leaving it
+    [((t * 38) % (w + m)) - m * .5, h * (.85 + .1 * Math.sin(t * .3)), m * .18, 5, t * .4],
+  ];
+}
+function valueAt(x, y, list) {
   let v = 0;
-  for (const [cx, cy, R, k] of [[w * .2, h * .66, Math.min(w, h) * .40, 7], [w * .8, h * .3, Math.min(w, h) * .34, 9]]) {
-    const dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+  for (const [cx, cy, R, k, rot] of list) {
+    const dx = x - cx, dy = y - cy, r = Math.hypot(dx, dy);
+    if (r > R * 1.05) continue;
+    const a = Math.atan2(dy, dx) - rot;
     const petal = R * (.62 + .38 * Math.cos(k * a)), ring = Math.abs(r - R * .78);
     if (r < petal) v = Math.max(v, 1 - r / petal * .55);
     if (ring < 7) v = Math.max(v, .9);
@@ -280,38 +291,42 @@ function shapeAt(x, y, w, h) {
 function buildField() {
   const c = $("#field"), dpr = Math.min(2, devicePixelRatio || 1), W = innerWidth, H = innerHeight;
   c.width = W * dpr; c.height = H * dpr; c.style.width = W + "px"; c.style.height = H + "px";
-  const S = 16; field.cells = [];
+  const S = field.S, cols = Math.ceil(W / S), rows = Math.ceil(H / S);
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let y = 0; y < H; y += S) for (let x = 0; x < W; x += S) {
-    const v = shapeAt(x + S / 2, y + S / 2, W, H);
-    if (v > .62 || (v > .35 && rnd() < (v - .35) * 2.6)) field.cells.push({ x, y, v, r: rnd(), born: rnd() * 1400 });
-  }
-  field.ctx = c.getContext("2d"); field.dpr = dpr; field.S = S; field.t0 = performance.now();
+  field.noise = Float32Array.from({ length: cols * rows }, rnd);
+  Object.assign(field, { ctx: c.getContext("2d"), dpr, cols, rows, t0: performance.now() });
 }
 const SHADES = ["#2e4b78", "#5a77a3", "#9fb2cf", "#d6deea"];
 function drawField(now) {
-  const { ctx, dpr, S } = field; if (!ctx) return;
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, innerWidth, innerHeight);
+  const { ctx, dpr, S, cols, rows, noise } = field; if (!ctx) return;
+  const t = (now - field.t0) / 1000, W = innerWidth, H = innerHeight, list = seals(t + 40, W, H), hs = field.hashes;
+  const reveal = RM ? 99 : t / 1.4;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
   ctx.font = "500 9px 'Geist Mono', monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  const el_ = now - field.t0, hs = field.hashes;
-  for (let i = 0; i < field.cells.length; i++) {
-    const c = field.cells[i];
-    if (!RM && el_ < c.born) continue;
-    const d = Math.hypot(c.x - field.mouse.x, c.y - field.mouse.y), near = d < 90 ? 1 - d / 90 : 0;
-    const shade = Math.min(3, Math.max(0, Math.floor((1 - c.v) * 4 + c.r * 1.4 + near * 2)));
-    ctx.globalAlpha = (.28 + c.v * .55) * (1 - near * .55);
-    ctx.fillStyle = SHADES[shade]; ctx.fillRect(c.x + 1, c.y + 1, S - 2, S - 2);
-    if (c.r > .45) {
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const n = noise[j * cols + i], x = i * S, y = j * S;
+    if (n > reveal) continue;
+    const v = valueAt(x + S / 2, y + S / 2, list);
+    if (!(v > .62 || (v > .35 && n < (v - .35) * 2.6))) continue;
+    const d = Math.hypot(x - field.mouse.x, y - field.mouse.y), near = d < 90 ? 1 - d / 90 : 0;
+    const shade = Math.min(3, Math.max(0, Math.floor((1 - v) * 4 + n * 1.4 + near * 2)));
+    ctx.globalAlpha = (.28 + v * .55) * (1 - near * .55);
+    ctx.fillStyle = SHADES[shade]; ctx.fillRect(x + 1, y + 1, S - 2, S - 2);
+    if (n > .45) {
       ctx.globalAlpha = .55 * (1 - near * .5); ctx.fillStyle = shade < 2 ? "#eef1f6" : "#2e4b78";
-      ctx.fillText(hs[(i + Math.floor(el_ / 900) * (c.r > .9 ? 1 : 0)) % hs.length], c.x + S / 2, c.y + S / 2 + .5);
+      ctx.fillText(hs[(i * 7 + j * 13 + Math.floor(t * 2)) % hs.length], x + S / 2, y + S / 2 + .5);
     }
   }
   ctx.globalAlpha = 1;
 }
-function loop(now) { drawField(now); if (!RM) requestAnimationFrame(loop); }
+function loop(now) {
+  if (now - field.last > 66) { drawField(now); field.last = now; }   // ~15 fps: steps, like pixel animation
+  if (!RM) requestAnimationFrame(loop);
+}
 addEventListener("resize", () => { buildField(); drawField(performance.now()); });
 addEventListener("pointermove", e => { field.mouse.x = e.clientX; field.mouse.y = e.clientY; });
 buildField(); requestAnimationFrame(loop);
+if (RM) drawField(performance.now() + 2000);
 
 /* ---------- architecture graph (HTML glass nodes over SVG edges) ---------- */
 const VW = 1260, VH = 440, W = 152, H = 66;
