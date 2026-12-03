@@ -104,7 +104,7 @@ def test_guided_tour(env):
 
 def test_console_api_flow(env):
     c, svc, _ = env
-    assert "Watch a share request travel" in c.get("/").text
+    assert "Watch a share request pass every safeguard" in c.get("/").text
     st = c.get("/api/state").json()
     assert {"ai", "stats", "audit", "containment", "ghosts"} <= set(st)
     r = c.post("/api/run", json={"scenario": "unauthorised_pledge"}).json()

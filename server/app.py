@@ -229,23 +229,23 @@ async def console_links() -> dict:
 
 # ============================================================================ web console
 CSS = """
-body{font-family:"Instrument Sans",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;color:#e7eef6;
-background:radial-gradient(60vmax 40vmax at 15% 10%,rgba(111,227,208,.13),transparent 60%),radial-gradient(50vmax 40vmax at 85% 5%,rgba(183,166,255,.13),transparent 60%),linear-gradient(180deg,#08111d,#0b1828 60%,#0d2530);min-height:100vh;background-attachment:fixed}
-header{background:rgba(255,255,255,.04);border-bottom:1px solid rgba(255,255,255,.08);backdrop-filter:blur(18px);padding:14px 22px}
-header a{color:#b9c6d8;margin-right:16px;text-decoration:none;font-size:.92rem}header a:hover{color:#fff}header b{margin-right:26px}
+body{font-family:"Geist",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;color:#15181d;background:#eceef1;min-height:100vh;
+background-image:linear-gradient(rgba(21,24,29,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(21,24,29,.05) 1px,transparent 1px);background-size:16px 16px}
+header{background:rgba(255,255,255,.7);border-bottom:1px solid rgba(21,24,29,.08);backdrop-filter:blur(18px);padding:14px 22px;position:sticky;top:0;z-index:5}
+header a{color:#3b414b;margin-right:16px;text-decoration:none;font-size:.92rem}header a:hover{color:#15181d}header b{margin-right:26px;font-weight:600}
 main{max-width:1040px;margin:0 auto;padding:18px}
-.card{background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.10);border-radius:20px;padding:16px 18px;margin:14px 0;backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
-h2{font-size:1.02rem;margin:0 0 10px;font-weight:600}table{border-collapse:collapse;width:100%;font-size:.9rem}
-td,th{border-bottom:1px solid rgba(255,255,255,.07);padding:8px 6px;text-align:left;vertical-align:top}th{color:#8d9cb1;font-weight:500}
-.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.76rem;font-weight:600;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
-.ok{color:#7ee0a8;border-color:rgba(126,224,168,.35)!important;background:rgba(126,224,168,.08)!important}.bad{color:#ff7a8a;border-color:rgba(255,122,138,.35)!important;background:rgba(255,122,138,.08)!important}.wait{color:#f2c46b;border-color:rgba(242,196,107,.35)!important;background:rgba(242,196,107,.08)!important}
-.muted{color:#8d9cb1;font-size:.86rem}a{color:#9fc4ff}
-input,select,textarea{font:inherit;padding:7px 9px;border:1px solid rgba(255,255,255,.14);border-radius:10px;background:rgba(4,9,16,.55);color:#e7eef6}
-button{font:inherit;padding:8px 14px;border:0;border-radius:10px;background:linear-gradient(115deg,#6fe3d0,#b7a6ff 60%,#e8c77a);color:#0a1422;font-weight:600;cursor:pointer}
-button.no{background:#ff7a8a}pre{white-space:pre-wrap;background:rgba(4,9,16,.6);border:1px solid rgba(255,255,255,.07);padding:10px;border-radius:10px;font-size:.8rem;color:#c8d3e2}
-.msg{padding:10px 14px;border-radius:12px;background:rgba(159,196,255,.10);border:1px solid rgba(159,196,255,.25);margin:10px 0}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.82),rgba(255,255,255,.6));border:1px solid #fff;border-radius:22px;padding:18px 20px;margin:14px 0;backdrop-filter:blur(18px);box-shadow:0 1px 0 #fff inset,0 18px 36px -24px rgba(30,40,60,.25),0 0 0 1px rgba(21,24,29,.06)}
+h2{font-size:1.02rem;margin:0 0 10px;font-weight:500}table{border-collapse:collapse;width:100%;font-size:.9rem}
+td,th{border-bottom:1px solid rgba(21,24,29,.07);padding:8px 6px;text-align:left;vertical-align:top}th{color:#6f7782;font-weight:500}
+.tag{display:inline-block;padding:2px 8px;border-radius:6px;font-size:.76rem;font-weight:500;background:rgba(21,24,29,.05);font-family:"Geist Mono",monospace}
+.ok{color:#2f7d5b;background:rgba(47,125,91,.09)!important}.bad{color:#b8402c;background:rgba(184,64,44,.09)!important}.wait{color:#a97a1f;background:rgba(201,154,46,.12)!important}
+.muted{color:#6f7782;font-size:.86rem}a{color:#2e4b78}
+input,select,textarea{font:inherit;padding:7px 9px;border:1px solid rgba(21,24,29,.14);border-radius:10px;background:rgba(255,255,255,.8);color:#15181d}
+button{font:inherit;padding:8px 14px;border:1px solid #15181d;border-radius:10px;background:#15181d;color:#fff;cursor:pointer}
+button.no{background:#b8402c;border-color:#b8402c}pre{white-space:pre-wrap;background:#f6f7f9;border:1px solid rgba(21,24,29,.07);padding:10px;border-radius:10px;font-size:.8rem;color:#3b414b;font-family:"Geist Mono",monospace}
+.msg{padding:10px 14px;border-radius:12px;background:#d6deea;margin:10px 0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
-*{box-sizing:border-box}label{display:block;font-size:.86rem;color:#b9c6d8}label input,label select{width:100%;margin-top:4px}
+*{box-sizing:border-box}label{display:block;font-size:.86rem;color:#3b414b}label input,label select{width:100%;margin-top:4px}
 """
 
 STATUS_CLASS = {"EXECUTED": "ok", "AWAITING_INVESTOR": "wait", "AI_PAUSED": "bad", "AI_UNAVAILABLE": "wait",
@@ -265,7 +265,7 @@ def page(title: str, body: str, msg: str = "") -> HTMLResponse:
     note = f'<div class="msg">{e(msg)}</div>' if msg else ""
     return HTMLResponse(f"""<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>{e(title)} - Traitor-Proof Agent</title>
-<style>{CSS}</style></head><body><header><b>Traitor-Proof Agent</b>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet"><style>{CSS}</style></head><body><header><b>Traitor-Proof Agent</b>
 <a href="/">Control room</a><a href="/status">Status</a><a href="/oversight">Oversight</a><a href="/redteam">Red team</a><a href="/audit">Audit log</a></header>
 <main>{note}{body}<p class="muted">Synthetic investors and ledger; real AI model; every decision is in the hash-chained audit log.</p></main></body></html>""")
 
